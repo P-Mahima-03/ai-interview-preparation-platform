@@ -52,6 +52,8 @@ function MockInterviewPage() {
   const [stage, setStage] = useState<Stage>("setup");
   const [category, setCategory] = useState<string>("any");
   const [difficulty, setDifficulty] = useState<string>("any");
+  const [historyDifficulty, setHistoryDifficulty] = useState("all");
+  const [historyDateRange, setHistoryDateRange] = useState("all");
   const [questions, setQuestions] = useState<Question[]>([]);
   const [idx, setIdx] = useState(0);
   const [answers, setAnswers] = useState<string[]>([]);
@@ -112,6 +114,18 @@ function MockInterviewPage() {
       if (error) throw error;
       return data ?? [];
     },
+  });
+
+  const filteredInterviewHistory = interviewHistory.filter((session) => {
+    const matchesDifficulty =
+      historyDifficulty === "all" || session.difficulty === historyDifficulty;
+    const sessionDate = new Date(session.completed_at ?? session.created_at).getTime();
+    const days = Number(historyDateRange);
+    const matchesDate =
+      historyDateRange === "all" ||
+      (Number.isFinite(sessionDate) && sessionDate >= Date.now() - days * 86400000);
+
+    return matchesDifficulty && matchesDate;
   });
 
   useEffect(() => {
@@ -415,7 +429,31 @@ function MockInterviewPage() {
               Your latest completed interview sessions.
             </p>
           </div>
-          <span className="text-xs font-semibold text-muted-foreground">Last 5 sessions</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <Select value={historyDifficulty} onValueChange={setHistoryDifficulty}>
+              <SelectTrigger className="w-[145px]">
+                <SelectValue placeholder="Difficulty" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All difficulties</SelectItem>
+                <SelectItem value="easy">Easy</SelectItem>
+                <SelectItem value="medium">Medium</SelectItem>
+                <SelectItem value="hard">Hard</SelectItem>
+              </SelectContent>
+            </Select>
+            <Select value={historyDateRange} onValueChange={setHistoryDateRange}>
+              <SelectTrigger className="w-[145px]">
+                <SelectValue placeholder="Date range" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All time</SelectItem>
+                <SelectItem value="7">Last 7 days</SelectItem>
+                <SelectItem value="30">Last 30 days</SelectItem>
+                <SelectItem value="90">Last 90 days</SelectItem>
+              </SelectContent>
+            </Select>
+            <span className="text-xs font-semibold text-muted-foreground">Last 5 sessions</span>
+          </div>
         </div>
 
         {historyLoading ? (
@@ -427,9 +465,16 @@ function MockInterviewPage() {
               Complete your first mock interview to see your results here.
             </p>
           </div>
+        ) : filteredInterviewHistory.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border p-6 text-center">
+            <p className="font-medium">No matching interviews</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Try changing the difficulty or date range filters.
+            </p>
+          </div>
         ) : (
           <div className="space-y-3">
-            {interviewHistory.map((session) => {
+            {filteredInterviewHistory.map((session) => {
               const report = session.feedback?.[0];
 
               return (
