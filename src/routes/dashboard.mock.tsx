@@ -684,46 +684,35 @@ function MockInterviewPage() {
             </div>
           )}
 
-        {!historyLoading &&
-          filteredInterviewHistory.some((session) => (session.duration_minutes ?? 0) > 0) && (
-            <div className="rounded-xl border border-border p-4">
-              <h3 className="mb-3 font-semibold">Practice duration insights</h3>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-lg bg-secondary/50 p-3">
-                  <p className="text-sm text-muted-foreground">Total practice time</p>
-                  <p className="mt-1 text-xl font-bold">
-                    {Math.floor(
-                      filteredInterviewHistory.reduce(
-                        (total, session) => total + (session.duration_minutes ?? 0),
-                        0,
-                      ) / 60,
-                    )}
-                    h{" "}
-                    {filteredInterviewHistory.reduce(
-                      (total, session) => total + (session.duration_minutes ?? 0),
-                      0,
-                    ) % 60}
-                    m
-                  </p>
+        {!historyLoading && filteredInterviewHistory.length > 0 && (
+          <div className="rounded-xl border border-border p-4">
+            <h3 className="mb-3 font-semibold">Practice trends</h3>
+            {(() => {
+              const practiceDates = filteredInterviewHistory
+                .map((session) => new Date(session.completed_at ?? session.created_at))
+                .filter((date) => Number.isFinite(date.getTime()));
+              const activeDays = new Set(practiceDates.map((date) => date.toDateString())).size;
+              const latestPractice = practiceDates.length
+                ? new Date(Math.max(...practiceDates.map((date) => date.getTime())))
+                : null;
+
+              return (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="rounded-lg bg-secondary/50 p-3">
+                    <p className="text-sm text-muted-foreground">Active practice days</p>
+                    <p className="mt-1 text-xl font-bold">{activeDays}</p>
+                  </div>
+                  <div className="rounded-lg bg-secondary/50 p-3">
+                    <p className="text-sm text-muted-foreground">Most recent practice</p>
+                    <p className="mt-1 text-xl font-bold">
+                      {latestPractice ? latestPractice.toLocaleDateString() : "?"}
+                    </p>
+                  </div>
                 </div>
-                <div className="rounded-lg bg-secondary/50 p-3">
-                  <p className="text-sm text-muted-foreground">Average session duration</p>
-                  <p className="mt-1 text-xl font-bold">
-                    {Math.round(
-                      filteredInterviewHistory.reduce(
-                        (total, session) => total + (session.duration_minutes ?? 0),
-                        0,
-                      ) /
-                        filteredInterviewHistory.filter(
-                          (session) => (session.duration_minutes ?? 0) > 0,
-                        ).length,
-                    )}{" "}
-                    min
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
+              );
+            })()}
+          </div>
+        )}
 
         {historyLoading ? (
           <p className="py-4 text-sm text-muted-foreground">Loading your interview history...</p>
