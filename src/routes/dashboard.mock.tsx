@@ -53,6 +53,7 @@ function MockInterviewPage() {
   const [category, setCategory] = useState<string>("any");
   const [difficulty, setDifficulty] = useState<string>("any");
   const [historyDifficulty, setHistoryDifficulty] = useState("all");
+  const [scoreGoal, setScoreGoal] = useState(80);
   const [historyDateRange, setHistoryDateRange] = useState("all");
   const [questions, setQuestions] = useState<Question[]>([]);
   const [idx, setIdx] = useState(0);
@@ -785,6 +786,59 @@ function MockInterviewPage() {
                           : "Same score as previous interview"}
                     </p>
                   </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
+        {!historyLoading && filteredInterviewHistory.length > 0 && (
+          <div className="rounded-xl border border-border p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h3 className="font-semibold">Score goal tracker</h3>
+                <p className="text-sm text-muted-foreground">
+                  Track your average score against your target
+                </p>
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                Target
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  value={scoreGoal}
+                  onChange={(event) =>
+                    setScoreGoal(Math.min(100, Math.max(1, Number(event.target.value) || 1)))
+                  }
+                  className="w-20 rounded-md border border-border bg-background px-2 py-1"
+                  aria-label="Target score"
+                />
+                /100
+              </label>
+            </div>
+            {(() => {
+              const average = Math.round(
+                filteredInterviewHistory.reduce(
+                  (total, session) => total + (session.score ?? 0),
+                  0,
+                ) / filteredInterviewHistory.length,
+              );
+              const progress = Math.min(100, Math.round((average / scoreGoal) * 100));
+              const remaining = Math.max(0, scoreGoal - average);
+
+              return (
+                <div className="mt-4 space-y-2">
+                  <div className="flex items-center justify-between text-sm">
+                    <span>Current average: {average}/100</span>
+                    <span className="font-semibold">{progress}% of goal</span>
+                  </div>
+                  <Progress value={progress} />
+                  <p className="text-xs text-muted-foreground">
+                    {remaining > 0
+                      ? `${remaining} more points needed to reach your goal`
+                      : "Goal achieved! Keep up the good work."}
+                  </p>
                 </div>
               );
             })()}
