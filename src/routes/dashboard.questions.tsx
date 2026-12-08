@@ -174,6 +174,12 @@ function QuestionsPage() {
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const pageItems = sortedQuestions.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const difficultyFilters = [
+    { value: "all", label: "All", count: totalQuestions },
+    { value: "easy", label: "Easy", count: difficultyQuestionCounts.easy },
+    { value: "medium", label: "Medium", count: difficultyQuestionCounts.medium },
+    { value: "hard", label: "Hard", count: difficultyQuestionCounts.hard },
+  ];
 
   async function toggleBookmark(q: Question) {
     if (!user) return;
@@ -335,6 +341,29 @@ function QuestionsPage() {
             <SelectItem value="title-desc">Title (Z–A)</SelectItem>
           </SelectContent>
         </Select>
+      </div>
+
+      <div
+        className="mt-3 flex flex-wrap items-center gap-2"
+        role="group"
+        aria-label="Filter by difficulty"
+      >
+        {difficultyFilters.map(({ value, label, count }) => (
+          <Button
+            key={value}
+            type="button"
+            size="sm"
+            variant={difficulty === value ? "default" : "outline"}
+            className="h-8 rounded-full px-3"
+            aria-pressed={difficulty === value}
+            onClick={() => {
+              setDifficulty(value);
+              setPage(1);
+            }}
+          >
+            {label} ({count})
+          </Button>
+        ))}
       </div>
 
       <div className="mt-3 flex items-center gap-2">
