@@ -284,6 +284,11 @@ function MockInterviewPage() {
           total={questions.length}
           elapsed={elapsed}
           questionElapsed={questionElapsed}
+          answered={answers.map((item) => Boolean(item.trim()))}
+          onSelect={(questionIndex) => {
+            setIdx(questionIndex);
+            setQuestionElapsed(0);
+          }}
           answer={answers[idx]}
           onAnswer={(v) => {
             const next = [...answers];
@@ -388,6 +393,8 @@ function ActiveView({
   total,
   elapsed,
   questionElapsed,
+  answered,
+  onSelect,
   answer,
   onAnswer,
   onPrev,
@@ -399,6 +406,8 @@ function ActiveView({
   total: number;
   elapsed: number;
   questionElapsed: number;
+  answered: boolean[];
+  onSelect: (questionIndex: number) => void;
   answer: string;
   onAnswer: (v: string) => void;
   onPrev: () => void;
@@ -422,6 +431,35 @@ function ActiveView({
             <Timer className="size-4 text-primary" />
             {formatTime(remaining)}
           </div>
+        </div>
+      </div>
+
+      <div className="rounded-2xl border border-border bg-card p-5">
+        <div className="mb-3 flex items-center justify-between">
+          <h3 className="text-sm font-semibold">Question Navigator</h3>
+          <span className="text-xs text-muted-foreground">
+            {answered.filter(Boolean).length} of {total} answered
+          </span>
+        </div>
+        <div className="grid grid-cols-5 gap-2">
+          {Array.from({ length: total }, (_, questionIndex) => (
+            <button
+              key={questionIndex}
+              type="button"
+              onClick={() => onSelect(questionIndex)}
+              aria-label={`Go to question ${questionIndex + 1}`}
+              aria-current={idx === questionIndex ? "step" : undefined}
+              className={`rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
+                idx === questionIndex
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : answered[questionIndex]
+                    ? "border-green-500 bg-green-500/10 text-green-600"
+                    : "border-border bg-secondary text-foreground hover:bg-accent"
+              }`}
+            >
+              {questionIndex + 1}
+            </button>
+          ))}
         </div>
       </div>
 
