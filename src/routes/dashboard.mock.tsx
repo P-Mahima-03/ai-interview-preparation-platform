@@ -618,6 +618,35 @@ function MockInterviewPage() {
 
         {!historyLoading && filteredInterviewHistory.length > 0 && (
           <div className="rounded-xl border border-border p-4">
+            <h3 className="mb-3 font-semibold">Difficulty breakdown</h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {(["easy", "medium", "hard"] as const).map((level) => {
+                const sessions = filteredInterviewHistory.filter(
+                  (session) => session.difficulty?.toLowerCase() === level,
+                );
+                const averageScore = sessions.length
+                  ? Math.round(
+                      sessions.reduce((total, session) => total + (session.score ?? 0), 0) /
+                        sessions.length,
+                    )
+                  : 0;
+
+                return (
+                  <div key={level} className="rounded-lg bg-secondary/50 p-3">
+                    <p className="text-sm font-medium capitalize">{level}</p>
+                    <p className="mt-1 text-xl font-bold">{sessions.length} sessions</p>
+                    <p className="text-xs text-muted-foreground">
+                      Average score: {sessions.length ? `${averageScore}/100` : "?"}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {!historyLoading && filteredInterviewHistory.length > 0 && (
+          <div className="rounded-xl border border-border p-4">
             <h3 className="mb-3 font-semibold">Score distribution</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {[
