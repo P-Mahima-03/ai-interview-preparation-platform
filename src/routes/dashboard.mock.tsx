@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   PlayCircle,
@@ -56,6 +56,9 @@ function MockInterviewPage() {
   const [answers, setAnswers] = useState<string[]>([]);
   const [elapsed, setElapsed] = useState(0);
   const [feedback, setFeedback] = useState<MockFeedback | null>(null);
+  const [questionElapsed, setQuestionElapsed] = useState(0);
+  const [progressRestored, setProgressRestored] = useState(false);
+  const storageKey = user ? `mock-interview-progress:${user.id}` : null;
 
   const { data: categories } = useQuery({
     queryKey: ["categories"],
@@ -66,10 +69,106 @@ function MockInterviewPage() {
   });
 
   useEffect(() => {
+    if (!user || !storageKey) return;
+
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      if (saved) {
+        const progress = JSON.parse(saved);
+        const valid =
+          progress.stage === "active" &&
+          Array.isArray(progress.questions) &&
+          progress.questions.length > 0 &&
+          progress.questions.every(
+            (q: Question) =>
+              q &&
+              typeof q.id === "string" &&
+              typeof q.title === "string" &&
+              typeof q.question === "string",
+          ) &&
+          Array.isArray(progress.answers) &&
+          progress.answers.length === progress.questions.length &&
+          progress.answers.every((a: unknown) => typeof a === "string") &&
+          Number.isInteger(progress.idx) &&
+          progress.idx >= 0 &&
+          progress.idx < progress.questions.length &&
+          Number.isFinite(progress.elapsed) &&
+          progress.elapsed >= 0 &&
+          Number.isFinite(progress.questionElapsed) &&
+          progress.questionElapsed >= 0 &&
+          typeof progress.category === "string" &&
+          typeof progress.difficulty === "string";
+
+        if (valid) {
+          setQuestions(progress.questions);
+          setAnswers(progress.answers);
+          setIdx(progress.idx);
+          setElapsed(progress.elapsed);
+          setQuestionElapsed(Math.min(SECONDS_PER_QUESTION, progress.questionElapsed));
+          setCategory(progress.category);
+          setDifficulty(progress.difficulty);
+          setStage("active");
+          toast.success("Your previous interview progress was restored.");
+        } else {
+          sessionStorage.removeItem(storageKey);
+        }
+      }
+    } catch {
+      sessionStorage.removeItem(storageKey);
+    }
+
+    setProgressRestored(true);
+  }, [user, storageKey]);
+
+  useEffect(() => {
+    if (!progressRestored || stage !== "active" || !storageKey) return;
+    sessionStorage.setItem(
+      storageKey,
+      JSON.stringify({
+        stage,
+        questions,
+        answers,
+        idx,
+        elapsed,
+        questionElapsed,
+        category,
+        difficulty,
+      }),
+    );
+  }, [
+    progressRestored,
+    stage,
+    storageKey,
+    questions,
+    answers,
+    idx,
+    elapsed,
+    questionElapsed,
+    category,
+    difficulty,
+  ]);
+
+  useEffect(() => {
     if (stage !== "active") return;
     const t = window.setInterval(() => setElapsed((e) => e + 1), 1000);
     return () => window.clearInterval(t);
   }, [stage]);
+
+  useEffect(() => {
+    if (stage !== "active") return;
+    const timer = window.setInterval(() => setQuestionElapsed((seconds) => seconds + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [stage, idx]);
+
+  useEffect(() => {
+    if (stage !== "active" || questionElapsed < SECONDS_PER_QUESTION) return;
+    if (idx < questions.length - 1) {
+      setIdx((current) => current + 1);
+      setQuestionElapsed(0);
+    } else {
+      void endInterview();
+    }
+  }, [stage, questionElapsed, idx, questions.length, endInterview]);
 
   async function startInterview() {
     if (!user) return;
@@ -96,10 +195,11 @@ function MockInterviewPage() {
     setAnswers(new Array(shuffled.length).fill(""));
     setIdx(0);
     setElapsed(0);
+    setQuestionElapsed(0);
     setStage("active");
   }
 
-  async function endInterview() {
+  const endInterview = useCallback(async () => {
     if (!user || questions.length === 0) {
       setStage("setup");
       return;
@@ -108,6 +208,7 @@ function MockInterviewPage() {
     const generated = generateFeedback(answers);
     setFeedback(generated);
     setStage("result");
+    if (storageKey) sessionStorage.removeItem(storageKey);
 
     // Persist mock + feedback (RLS-friendly: user inserts own rows)
     try {
@@ -144,7 +245,7 @@ function MockInterviewPage() {
       console.error(e);
       // Result still shown to the user even if persistence fails.
     }
-  }
+  }, [user, questions, answers, difficulty, elapsed, storageKey]);
 
   function resetAll() {
     setStage("setup");
@@ -152,7 +253,9 @@ function MockInterviewPage() {
     setAnswers([]);
     setIdx(0);
     setElapsed(0);
+    setQuestionElapsed(0);
     setFeedback(null);
+    if (storageKey) sessionStorage.removeItem(storageKey);
   }
 
   return (
@@ -180,14 +283,21 @@ function MockInterviewPage() {
           idx={idx}
           total={questions.length}
           elapsed={elapsed}
+          questionElapsed={questionElapsed}
           answer={answers[idx]}
           onAnswer={(v) => {
             const next = [...answers];
             next[idx] = v;
             setAnswers(next);
           }}
-          onPrev={() => setIdx((i) => Math.max(0, i - 1))}
-          onNext={() => setIdx((i) => Math.min(questions.length - 1, i + 1))}
+          onPrev={() => {
+            setIdx((i) => Math.max(0, i - 1));
+            setQuestionElapsed(0);
+          }}
+          onNext={() => {
+            setIdx((i) => Math.min(questions.length - 1, i + 1));
+            setQuestionElapsed(0);
+          }}
           onEnd={endInterview}
         />
       )}
@@ -277,6 +387,7 @@ function ActiveView({
   idx,
   total,
   elapsed,
+  questionElapsed,
   answer,
   onAnswer,
   onPrev,
@@ -287,35 +398,13 @@ function ActiveView({
   idx: number;
   total: number;
   elapsed: number;
+  questionElapsed: number;
   answer: string;
   onAnswer: (v: string) => void;
   onPrev: () => void;
   onNext: () => void;
   onEnd: () => void;
 }) {
-  const [questionElapsed, setQuestionElapsed] = useState(0);
-
-  useEffect(() => {
-    setQuestionElapsed(0);
-  }, [idx]);
-
-  useEffect(() => {
-    if (questionElapsed >= SECONDS_PER_QUESTION) {
-      if (idx < total - 1) {
-        onNext();
-      } else {
-        onEnd();
-      }
-      return;
-    }
-
-    const timer = window.setInterval(() => {
-      setQuestionElapsed((seconds) => seconds + 1);
-    }, 1000);
-
-    return () => window.clearInterval(timer);
-  }, [questionElapsed, idx, total, onNext, onEnd]);
-
   const pct = Math.min(100, ((idx + 1) / total) * 100);
   const remaining = Math.max(0, SECONDS_PER_QUESTION - questionElapsed);
 
