@@ -1056,6 +1056,47 @@ function MockInterviewPage() {
           </div>
         )}
 
+        <div className="rounded-xl border border-border p-4">
+          <h3 className="mb-2 font-semibold">Daily practice reminder</h3>
+          {(() => {
+            const completedDates = interviewAnalytics
+              .map((session) => session.completed_at)
+              .filter((value): value is string => Boolean(value))
+              .map((value) => new Date(value))
+              .filter((date) => Number.isFinite(date.getTime()))
+              .sort((a, b) => b.getTime() - a.getTime());
+
+            const today = new Date();
+            const practicedToday = completedDates.some(
+              (date) =>
+                date.getFullYear() === today.getFullYear() &&
+                date.getMonth() === today.getMonth() &&
+                date.getDate() === today.getDate(),
+            );
+            const lastPractice = completedDates[0];
+
+            return (
+              <>
+                <p className="text-sm text-muted-foreground">
+                  {practicedToday
+                    ? "You have completed a mock interview today. Keep the momentum going!"
+                    : "You haven't practiced today. Set aside a little time for one mock interview."}
+                </p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm font-medium">
+                    {practicedToday ? "Today's practice: Completed" : "Today's practice: Pending"}
+                  </span>
+                  <span className="text-xs text-muted-foreground">
+                    {lastPractice
+                      ? `Last practice: ${lastPractice.toLocaleDateString()}`
+                      : "No completed interviews yet"}
+                  </span>
+                </div>
+              </>
+            );
+          })()}
+        </div>
+
         {!historyLoading && filteredInterviewHistory.length > 0 && (
           <div className="rounded-xl border border-border p-4">
             <h3 className="mb-3 font-semibold">Practice trends</h3>
