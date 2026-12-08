@@ -327,6 +327,7 @@ function MockInterviewPage() {
           elapsedSec={elapsed}
           questions={questions}
           answers={answers}
+          markedForReview={markedForReview}
           onReset={resetAll}
         />
       )}
@@ -570,14 +571,32 @@ function ResultView({
   elapsedSec,
   questions,
   answers,
+  markedForReview,
   onReset,
 }: {
   feedback: MockFeedback;
   elapsedSec: number;
   questions: Question[];
   answers: string[];
+  markedForReview: number[];
   onReset: () => void;
 }) {
+  const [reviewFilter, setReviewFilter] = useState<"all" | "answered" | "unanswered" | "marked">(
+    "all",
+  );
+
+  const filteredQuestions = questions
+    .map((question, index) => ({ question, index }))
+    .filter(({ index }) => {
+      const answered = Boolean(answers[index]?.trim());
+      const marked = markedForReview.includes(index);
+
+      if (reviewFilter === "answered") return answered;
+      if (reviewFilter === "unanswered") return !answered;
+      if (reviewFilter === "marked") return marked;
+      return true;
+    });
+
   const scores = [
     {
       label: "Technical",
@@ -673,8 +692,29 @@ function ResultView({
           </div>
         </div>
 
+        <div className="flex flex-wrap gap-2">
+          {(
+            [
+              ["all", "All Questions"],
+              ["answered", "Answered"],
+              ["unanswered", "Not Answered"],
+              ["marked", "Marked for Review"],
+            ] as const
+          ).map(([value, label]) => (
+            <Button
+              key={value}
+              type="button"
+              size="sm"
+              variant={reviewFilter === value ? "default" : "outline"}
+              onClick={() => setReviewFilter(value)}
+            >
+              {label}
+            </Button>
+          ))}
+        </div>
+
         <div className="space-y-3">
-          {questions.map((question, index) => {
+          {filteredQuestions.map(({ question, index }) => {
             const answer = answers[index]?.trim() ?? "";
 
             return (
@@ -682,6 +722,9 @@ function ResultView({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                     Question {index + 1}
+                    {markedForReview.includes(index) && (
+                      <span className="ml-2 text-yellow-600">★ Review</span>
+                    )}
                   </span>
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${
@@ -710,6 +753,11 @@ function ResultView({
               </article>
             );
           })}
+          {filteredQuestions.length === 0 && (
+            <div className="rounded-2xl border border-dashed border-border p-8 text-center text-sm text-muted-foreground">
+              No questions match this filter.
+            </div>
+          )}
         </div>
       </section>
 
