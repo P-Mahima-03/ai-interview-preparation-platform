@@ -618,6 +618,64 @@ function MockInterviewPage() {
 
         {!historyLoading && filteredInterviewHistory.length > 0 && (
           <div className="rounded-xl border border-border p-4">
+            <h3 className="mb-3 font-semibold">Score progress</h3>
+            {(() => {
+              const recentSessions = [...filteredInterviewHistory].sort(
+                (a, b) =>
+                  new Date(b.completed_at ?? b.created_at).getTime() -
+                  new Date(a.completed_at ?? a.created_at).getTime(),
+              );
+              const latest = recentSessions[0];
+              const previous = recentSessions[1];
+
+              if (!previous) {
+                return (
+                  <p className="text-sm text-muted-foreground">
+                    Complete another interview to track your score progress.
+                  </p>
+                );
+              }
+
+              const latestScore = latest.score ?? 0;
+              const previousScore = previous.score ?? 0;
+              const change = latestScore - previousScore;
+
+              return (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div className="rounded-lg bg-secondary/50 p-3">
+                    <p className="text-sm text-muted-foreground">Latest score</p>
+                    <p className="mt-1 text-2xl font-bold">{latestScore}/100</p>
+                  </div>
+                  <div className="rounded-lg bg-secondary/50 p-3">
+                    <p className="text-sm text-muted-foreground">Previous score</p>
+                    <p className="mt-1 text-2xl font-bold">{previousScore}/100</p>
+                  </div>
+                  <div className="rounded-lg bg-secondary/50 p-3">
+                    <p className="text-sm text-muted-foreground">Score change</p>
+                    <p
+                      className={`mt-1 text-2xl font-bold ${
+                        change > 0 ? "text-emerald-600" : change < 0 ? "text-red-600" : ""
+                      }`}
+                    >
+                      {change > 0 ? "+" : ""}
+                      {change}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      {change > 0
+                        ? "Improved from previous interview"
+                        : change < 0
+                          ? "Lower than previous interview"
+                          : "Same score as previous interview"}
+                    </p>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
+        {!historyLoading && filteredInterviewHistory.length > 0 && (
+          <div className="rounded-xl border border-border p-4">
             <h3 className="mb-3 font-semibold">Difficulty breakdown</h3>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {(["easy", "medium", "hard"] as const).map((level) => {
