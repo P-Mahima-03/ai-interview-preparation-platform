@@ -582,7 +582,7 @@ function MockInterviewPage() {
         </div>
 
         {!historyLoading && filteredInterviewHistory.length > 0 && (
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-border p-4">
               <p className="text-sm text-muted-foreground">Total sessions</p>
               <p className="mt-1 text-2xl font-bold">{filteredInterviewHistory.length}</p>
@@ -603,6 +603,13 @@ function MockInterviewPage() {
               <p className="text-sm text-muted-foreground">Best score</p>
               <p className="mt-1 text-2xl font-bold">
                 {Math.max(...filteredInterviewHistory.map((session) => session.score ?? 0))}
+                <span className="text-sm font-normal text-muted-foreground">/100</span>
+              </p>
+            </div>
+            <div className="rounded-xl border border-border p-4">
+              <p className="text-sm text-muted-foreground">Lowest score</p>
+              <p className="mt-1 text-2xl font-bold">
+                {Math.min(...filteredInterviewHistory.map((session) => session.score ?? 0))}
                 <span className="text-sm font-normal text-muted-foreground">/100</span>
               </p>
             </div>
