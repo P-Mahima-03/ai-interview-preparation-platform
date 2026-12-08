@@ -509,6 +509,15 @@ function MockInterviewPage() {
               className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm sm:w-48"
               aria-label="Search interview history"
             />
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => setHistorySearch("")}
+              disabled={!historySearch}
+            >
+              Clear
+            </Button>
             <Select value={historyDifficulty} onValueChange={setHistoryDifficulty}>
               <SelectTrigger className="w-[145px]">
                 <SelectValue placeholder="Difficulty" />
