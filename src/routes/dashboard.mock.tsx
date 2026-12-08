@@ -160,16 +160,6 @@ function MockInterviewPage() {
     return () => window.clearInterval(timer);
   }, [stage, idx]);
 
-  useEffect(() => {
-    if (stage !== "active" || questionElapsed < SECONDS_PER_QUESTION) return;
-    if (idx < questions.length - 1) {
-      setIdx((current) => current + 1);
-      setQuestionElapsed(0);
-    } else {
-      void endInterview();
-    }
-  }, [stage, questionElapsed, idx, questions.length, endInterview]);
-
   async function startInterview() {
     if (!user) return;
 
@@ -246,6 +236,16 @@ function MockInterviewPage() {
       // Result still shown to the user even if persistence fails.
     }
   }, [user, questions, answers, difficulty, elapsed, storageKey]);
+
+  useEffect(() => {
+    if (stage !== "active" || questionElapsed < SECONDS_PER_QUESTION) return;
+    if (idx < questions.length - 1) {
+      setIdx((current) => current + 1);
+      setQuestionElapsed(0);
+    } else {
+      void endInterview();
+    }
+  }, [stage, questionElapsed, idx, questions.length, endInterview]);
 
   function resetAll() {
     setStage("setup");
