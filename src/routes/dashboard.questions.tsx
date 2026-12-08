@@ -118,6 +118,13 @@ function QuestionsPage() {
   });
 
   const totalQuestions = questions?.length ?? 0;
+  const categoryQuestionCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    (questions ?? []).forEach((question) => {
+      counts.set(question.category_id, (counts.get(question.category_id) ?? 0) + 1);
+    });
+    return counts;
+  }, [questions]);
   const bookmarkedCount = bookmarks?.size ?? 0;
   const completedQuestions = progress
     ? Array.from(progress.values()).filter((item) => item.completed).length
@@ -258,10 +265,10 @@ function QuestionsPage() {
             <SelectValue placeholder="Category" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All categories</SelectItem>
+            <SelectItem value="all">All categories ({totalQuestions})</SelectItem>
             {categories?.map((c) => (
               <SelectItem key={c.id} value={c.id}>
-                {c.name}
+                {c.name} ({categoryQuestionCounts.get(c.id) ?? 0})
               </SelectItem>
             ))}
           </SelectContent>
