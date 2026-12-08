@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   PlayCircle,
+  Printer,
   Timer,
   ChevronLeft,
   ChevronRight,
@@ -625,7 +626,13 @@ function ResultView({
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="mock-interview-report space-y-6">
+      <div className="flex justify-end no-print">
+        <Button type="button" variant="outline" onClick={() => window.print()}>
+          <Printer className="mr-2 size-4" />
+          Print / Save as PDF
+        </Button>
+      </div>
       <div className="bg-brand-gradient relative overflow-hidden rounded-3xl p-8 text-white shadow-elegant">
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.2),transparent_60%)]" />
         <div className="relative grid items-center gap-6 md:grid-cols-3">
@@ -692,7 +699,7 @@ function ResultView({
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 no-print">
           {(
             [
               ["all", "All Questions"],
@@ -761,7 +768,7 @@ function ResultView({
         </div>
       </section>
 
-      <div className="flex justify-end">
+      <div className="flex justify-end no-print">
         <Button onClick={onReset} className="bg-brand-gradient text-white">
           <RotateCcw className="mr-2 size-4" />
           Start a new mock
