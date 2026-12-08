@@ -845,6 +845,35 @@ function MockInterviewPage() {
           </div>
         )}
 
+        {!historyLoading && (
+          <div className="rounded-xl border border-border p-4">
+            <h3 className="mb-3 font-semibold">Category performance insights</h3>
+            {(() => {
+              const categoryStats = (categories ?? []).map((item) => ({
+                id: item.id,
+                name: item.name,
+              }));
+
+              return categoryStats.length > 0 ? (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {categoryStats.map((item) => (
+                    <div key={item.id} className="rounded-lg bg-secondary/50 p-3">
+                      <p className="font-medium">{item.name}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Available practice category
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  No interview categories available yet.
+                </p>
+              );
+            })()}
+          </div>
+        )}
+
         {!historyLoading && filteredInterviewHistory.length > 0 && (
           <div className="rounded-xl border border-border p-4">
             <h3 className="mb-3 font-semibold">Difficulty breakdown</h3>
