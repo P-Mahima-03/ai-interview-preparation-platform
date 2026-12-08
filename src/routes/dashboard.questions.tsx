@@ -448,6 +448,7 @@ function QuestionsPage() {
                   placeholder="Jot down your approach, time complexity, mistakes…"
                   className="mt-2 min-h-[120px]"
                 />
+                <p className="mt-1 text-xs text-muted-foreground">{note.length} characters</p>
                 <div className="mt-3 flex justify-end gap-2">
                   <Button variant="ghost" size="sm" onClick={() => setActive(null)}>
                     <X className="mr-1 size-4" /> Close
