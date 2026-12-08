@@ -284,6 +284,12 @@ function QuestionsPage() {
         </Select>
       </div>
 
+      {!questionsLoading && (
+        <p className="mt-3 text-right text-xs text-muted-foreground sm:text-sm">
+          Showing {filtered.length} of {totalQuestions} questions
+        </p>
+      )}
+
       <div className="mt-6">
         {questionsLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
