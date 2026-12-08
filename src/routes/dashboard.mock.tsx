@@ -944,6 +944,64 @@ function MockInterviewPage() {
 
         {!historyLoading && filteredInterviewHistory.length > 0 && (
           <div className="rounded-xl border border-border p-4">
+            <h3 className="mb-3 font-semibold">Practice streak</h3>
+            {(() => {
+              const dates = [
+                ...new Set(
+                  interviewAnalytics
+                    .map((session) => new Date(session.completed_at ?? "").toDateString())
+                    .filter((date) => date !== "Invalid Date"),
+                ),
+              ]
+                .map((date) => new Date(date))
+                .sort((a, b) => a.getTime() - b.getTime());
+
+              let longestStreak = 0;
+              let currentRun = 0;
+              let previousDay = 0;
+
+              dates.forEach((date) => {
+                const day = new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+                const difference = previousDay ? Math.round((day - previousDay) / 86400000) : 0;
+
+                currentRun = difference === 1 ? currentRun + 1 : 1;
+                longestStreak = Math.max(longestStreak, currentRun);
+                previousDay = day;
+              });
+
+              const today = new Date();
+              const todayStart = new Date(
+                today.getFullYear(),
+                today.getMonth(),
+                today.getDate(),
+              ).getTime();
+              const lastDay = previousDay ? new Date(previousDay) : null;
+              const lastDayStart = lastDay
+                ? new Date(lastDay.getFullYear(), lastDay.getMonth(), lastDay.getDate()).getTime()
+                : 0;
+              const daysSinceLast = lastDayStart
+                ? Math.round((todayStart - lastDayStart) / 86400000)
+                : Infinity;
+              const activeStreak = daysSinceLast <= 1 ? currentRun : 0;
+
+              return (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="rounded-lg bg-secondary/50 p-3">
+                    <p className="text-sm text-muted-foreground">Current streak</p>
+                    <p className="mt-1 text-2xl font-bold">{activeStreak} days</p>
+                  </div>
+                  <div className="rounded-lg bg-secondary/50 p-3">
+                    <p className="text-sm text-muted-foreground">Longest streak</p>
+                    <p className="mt-1 text-2xl font-bold">{longestStreak} days</p>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
+        {!historyLoading && filteredInterviewHistory.length > 0 && (
+          <div className="rounded-xl border border-border p-4">
             <h3 className="mb-3 font-semibold">Practice trends</h3>
             {(() => {
               const practiceDates = filteredInterviewHistory
