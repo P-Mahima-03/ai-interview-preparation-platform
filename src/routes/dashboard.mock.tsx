@@ -616,6 +616,40 @@ function MockInterviewPage() {
           </div>
         )}
 
+        {!historyLoading && filteredInterviewHistory.length > 0 && (
+          <div className="rounded-xl border border-border p-4">
+            <h3 className="mb-3 font-semibold">Score distribution</h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              {[
+                {
+                  label: "Excellent (80+)",
+                  count: filteredInterviewHistory.filter((session) => (session.score ?? 0) >= 80)
+                    .length,
+                },
+                {
+                  label: "Good (60?79)",
+                  count: filteredInterviewHistory.filter(
+                    (session) => (session.score ?? 0) >= 60 && (session.score ?? 0) < 80,
+                  ).length,
+                },
+                {
+                  label: "Needs improvement (<60)",
+                  count: filteredInterviewHistory.filter((session) => (session.score ?? 0) < 60)
+                    .length,
+                },
+              ].map((item) => (
+                <div key={item.label} className="rounded-lg bg-secondary/50 p-3">
+                  <p className="text-sm text-muted-foreground">{item.label}</p>
+                  <p className="mt-1 text-xl font-bold">{item.count}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {Math.round((item.count / filteredInterviewHistory.length) * 100)}% of sessions
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {historyLoading ? (
           <p className="py-4 text-sm text-muted-foreground">Loading your interview history...</p>
         ) : interviewHistory.length === 0 ? (
