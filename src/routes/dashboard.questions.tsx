@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   Bookmark,
@@ -56,6 +56,7 @@ type Question = {
 };
 
 const PAGE_SIZE = 9;
+const RECENTLY_VIEWED_STORAGE_KEY = "recentlyViewedQuestionIds";
 
 function QuestionsPage() {
   const { user } = useAuth();
@@ -68,6 +69,46 @@ function QuestionsPage() {
   const [page, setPage] = useState(1);
   const [active, setActive] = useState<Question | null>(null);
   const [note, setNote] = useState("");
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
+  const [recentHistoryLoaded, setRecentHistoryLoaded] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+
+    try {
+      const storedIds = window.localStorage.getItem(RECENTLY_VIEWED_STORAGE_KEY);
+      if (storedIds) {
+        const parsed: unknown = JSON.parse(storedIds);
+        if (Array.isArray(parsed)) {
+          setRecentlyViewedIds(
+            Array.from(new Set(parsed.filter((id): id is string => typeof id === "string"))).slice(
+              0,
+              5,
+            ),
+          );
+        } else {
+          console.warn("Recently viewed question history is not a valid list.");
+        }
+      }
+    } catch (error) {
+      console.warn("Unable to load recently viewed question history.", error);
+    }
+
+    setRecentHistoryLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!recentHistoryLoaded || typeof window === "undefined") return;
+
+    try {
+      window.localStorage.setItem(
+        RECENTLY_VIEWED_STORAGE_KEY,
+        JSON.stringify(recentlyViewedIds),
+      );
+    } catch (error) {
+      console.warn("Unable to save recently viewed question history.", error);
+    }
+  }, [recentHistoryLoaded, recentlyViewedIds]);
 
   const { data: categories } = useQuery({
     queryKey: ["categories"],
@@ -180,6 +221,16 @@ function QuestionsPage() {
     { value: "medium", label: "Medium", count: difficultyQuestionCounts.medium },
     { value: "hard", label: "Hard", count: difficultyQuestionCounts.hard },
   ];
+  const recentlyViewedQuestions = useMemo(() => {
+    if (!questions) return [];
+
+    const questionsById = new Map<string, Question>();
+    questions.forEach((question) => questionsById.set(question.id, question));
+    return recentlyViewedIds.flatMap((id) => {
+      const question = questionsById.get(id);
+      return question ? [question] : [];
+    });
+  }, [questions, recentlyViewedIds]);
 
   async function toggleBookmark(q: Question) {
     if (!user) return;
@@ -230,6 +281,7 @@ function QuestionsPage() {
   function openQuestion(q: Question) {
     setActive(q);
     setNote(progress?.get(q.id)?.notes ?? "");
+    setRecentlyViewedIds((ids) => [q.id, ...ids.filter((id) => id !== q.id)].slice(0, 5));
   }
 
   return (
@@ -394,6 +446,30 @@ function QuestionsPage() {
             Bookmarked: {bookmarkedCount}
           </span>
         </div>
+      )}
+
+      {recentlyViewedQuestions.length > 0 && (
+        <section className="mt-5 rounded-2xl border border-border bg-card p-4">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Recently Viewed
+          </h2>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {recentlyViewedQuestions.map((q) => (
+              <Button
+                key={q.id}
+                type="button"
+                size="sm"
+                variant="outline"
+                className="max-w-full justify-start text-left"
+                title={q.title}
+                aria-label={`Open recently viewed question: ${q.title}`}
+                onClick={() => openQuestion(q)}
+              >
+                {q.title}
+              </Button>
+            ))}
+          </div>
+        </section>
       )}
 
       <div className="mt-6">
