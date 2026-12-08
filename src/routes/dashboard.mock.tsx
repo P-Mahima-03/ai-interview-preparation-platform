@@ -618,6 +618,48 @@ function MockInterviewPage() {
 
         {!historyLoading && filteredInterviewHistory.length > 0 && (
           <div className="rounded-xl border border-border p-4">
+            <h3 className="mb-3 font-semibold">Score trend</h3>
+            {(() => {
+              const sessions = [...filteredInterviewHistory]
+                .filter((session) => typeof session.score === "number")
+                .sort(
+                  (a, b) =>
+                    new Date(a.completed_at ?? a.created_at).getTime() -
+                    new Date(b.completed_at ?? b.created_at).getTime(),
+                );
+
+              return sessions.length ? (
+                <div className="flex h-40 items-end gap-3 overflow-x-auto pb-2">
+                  {sessions.map((session, index) => (
+                    <div
+                      key={session.id}
+                      className="flex min-w-12 flex-1 flex-col items-center gap-2"
+                    >
+                      <span className="text-xs font-semibold">{session.score}</span>
+                      <div className="flex h-28 w-full items-end rounded-t-md bg-secondary/60">
+                        <div
+                          className="w-full rounded-t-md bg-primary transition-all"
+                          style={{
+                            height: `${Math.min(100, Math.max(0, session.score ?? 0))}%`,
+                          }}
+                        />
+                      </div>
+                      <span className="text-xs text-muted-foreground">#{index + 1}</span>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground">No scored interviews available yet.</p>
+              );
+            })()}
+            <p className="mt-2 text-xs text-muted-foreground">
+              Interview scores shown in chronological order
+            </p>
+          </div>
+        )}
+
+        {!historyLoading && filteredInterviewHistory.length > 0 && (
+          <div className="rounded-xl border border-border p-4">
             <h3 className="mb-3 font-semibold">Score progress</h3>
             {(() => {
               const recentSessions = [...filteredInterviewHistory].sort(
