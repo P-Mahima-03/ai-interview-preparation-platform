@@ -79,6 +79,24 @@ function MockInterviewPage() {
     },
   });
 
+  const { data: interviewHistory = [], isLoading: historyLoading } = useQuery({
+    queryKey: ["mock-interview-history", user?.id],
+    enabled: Boolean(user),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("mock_interviews")
+        .select(
+          "id, difficulty, question_count, completed_at, created_at, duration_minutes, score, feedback(communication_score, technical_score, confidence_score, problem_solving_score, summary)",
+        )
+        .eq("status", "completed")
+        .order("completed_at", { ascending: false, nullsFirst: false })
+        .limit(5);
+
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
   useEffect(() => {
     if (!user || !storageKey) return;
 
@@ -278,6 +296,92 @@ function MockInterviewPage() {
         description="Simulate a real interview with random questions, a live timer, and instant AI feedback."
         crumbs={[{ label: "Mock Interview" }]}
       />
+
+      <section className="mb-6 space-y-4 rounded-2xl border border-border bg-card p-5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-bold">Recent Mock Interviews</h2>
+            <p className="text-sm text-muted-foreground">
+              Your latest completed interview sessions.
+            </p>
+          </div>
+          <span className="text-xs font-semibold text-muted-foreground">Last 5 sessions</span>
+        </div>
+
+        {historyLoading ? (
+          <p className="py-4 text-sm text-muted-foreground">Loading your interview history...</p>
+        ) : interviewHistory.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-border p-6 text-center">
+            <p className="font-medium">No completed interviews yet</p>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Complete your first mock interview to see your results here.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {interviewHistory.map((session) => {
+              const report = session.feedback?.[0];
+
+              return (
+                <article key={session.id} className="rounded-xl border border-border p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h3 className="font-semibold">Mock Interview</h3>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        {session.completed_at
+                          ? new Date(session.completed_at).toLocaleString()
+                          : new Date(session.created_at).toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-2xl font-bold">
+                        {session.score ?? 0}
+                        <span className="text-sm font-normal text-muted-foreground">/100</span>
+                      </p>
+                      <p className="text-xs text-muted-foreground">Overall score</p>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                    <span className="rounded-full bg-secondary px-3 py-1 capitalize">
+                      {session.difficulty}
+                    </span>
+                    <span className="rounded-full bg-secondary px-3 py-1">
+                      {session.question_count} questions
+                    </span>
+                    <span className="rounded-full bg-secondary px-3 py-1">
+                      {session.duration_minutes ?? 0} min
+                    </span>
+                  </div>
+
+                  {report && (
+                    <>
+                      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                        {[
+                          ["Technical", report.technical_score],
+                          ["Communication", report.communication_score],
+                          ["Confidence", report.confidence_score],
+                          ["Problem Solving", report.problem_solving_score],
+                        ].map(([label, value]) => (
+                          <div key={label} className="rounded-lg bg-secondary/60 p-3">
+                            <p className="text-xs text-muted-foreground">{label}</p>
+                            <p className="mt-1 font-bold">{value}/100</p>
+                          </div>
+                        ))}
+                      </div>
+                      {report.summary && (
+                        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                          {report.summary}
+                        </p>
+                      )}
+                    </>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
 
       {stage === "setup" && (
         <SetupView
