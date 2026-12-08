@@ -41,6 +41,7 @@ export const Route = createFileRoute("/dashboard/questions")({
 });
 
 type Difficulty = "easy" | "medium" | "hard";
+type QuestionSort = "newest" | "title-asc" | "title-desc";
 
 type Question = {
   id: string;
@@ -60,6 +61,7 @@ function QuestionsPage() {
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string>("all");
   const [difficulty, setDifficulty] = useState<string>("all");
+  const [sort, setSort] = useState<QuestionSort>("newest");
   const [page, setPage] = useState(1);
   const [active, setActive] = useState<Question | null>(null);
   const [note, setNote] = useState("");
@@ -152,8 +154,18 @@ function QuestionsPage() {
     });
   }, [questions, category, difficulty, search]);
 
+  const sortedQuestions = useMemo(() => {
+    const sorted = [...filtered];
+    if (sort === "title-asc") {
+      sorted.sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: "base" }));
+    } else if (sort === "title-desc") {
+      sorted.sort((a, b) => b.title.localeCompare(a.title, undefined, { sensitivity: "base" }));
+    }
+    return sorted;
+  }, [filtered, sort]);
+
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const pageItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const pageItems = sortedQuestions.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
 
   async function toggleBookmark(q: Question) {
     if (!user) return;
@@ -295,6 +307,24 @@ function QuestionsPage() {
             <SelectItem value="easy">Easy ({difficultyQuestionCounts.easy})</SelectItem>
             <SelectItem value="medium">Medium ({difficultyQuestionCounts.medium})</SelectItem>
             <SelectItem value="hard">Hard ({difficultyQuestionCounts.hard})</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select
+          value={sort}
+          onValueChange={(v) => {
+            if (v === "newest" || v === "title-asc" || v === "title-desc") {
+              setSort(v);
+              setPage(1);
+            }
+          }}
+        >
+          <SelectTrigger className="w-full sm:w-44">
+            <SelectValue placeholder="Sort by" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="newest">Newest First</SelectItem>
+            <SelectItem value="title-asc">Title (A–Z)</SelectItem>
+            <SelectItem value="title-desc">Title (Z–A)</SelectItem>
           </SelectContent>
         </Select>
       </div>
