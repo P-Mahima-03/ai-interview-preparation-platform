@@ -618,6 +618,46 @@ function MockInterviewPage() {
 
         {!historyLoading && feedbackEntries.length > 0 && (
           <div className="rounded-xl border border-border p-4">
+            <h3 className="mb-3 font-semibold">Performance recommendations</h3>
+            {(() => {
+              const recommendations = [
+                {
+                  label: "Technical",
+                  value: averageTechnicalScore,
+                  tip: "Practice coding problems daily and explain your approach, complexity, and edge cases aloud.",
+                },
+                {
+                  label: "Communication",
+                  value: averageCommunicationScore,
+                  tip: "Use the STAR method to structure answers and practice explaining ideas clearly.",
+                },
+                {
+                  label: "Confidence",
+                  value: averageConfidenceScore,
+                  tip: "Practice mock interviews regularly and give concise answers without rushing.",
+                },
+                {
+                  label: "Problem Solving",
+                  value: averageProblemSolvingScore,
+                  tip: "Break problems into smaller steps and discuss multiple approaches before coding.",
+                },
+              ];
+              const weakest = [...recommendations].sort((a, b) => a.value - b.value)[0];
+
+              return (
+                <div className="rounded-lg bg-secondary/50 p-4">
+                  <p className="text-sm text-muted-foreground">
+                    Focus area: {weakest.label} ({weakest.value}/10)
+                  </p>
+                  <p className="mt-2 text-sm">{weakest.tip}</p>
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
+        {!historyLoading && feedbackEntries.length > 0 && (
+          <div className="rounded-xl border border-border p-4">
             <h3 className="mb-3 font-semibold">Feedback insights</h3>
             {(() => {
               const metrics = [
