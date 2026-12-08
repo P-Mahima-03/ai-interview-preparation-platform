@@ -57,6 +57,16 @@ function MockInterviewPage() {
   const [elapsed, setElapsed] = useState(0);
   const [feedback, setFeedback] = useState<MockFeedback | null>(null);
   const [questionElapsed, setQuestionElapsed] = useState(0);
+  const [markedForReview, setMarkedForReview] = useState<number[]>([]);
+
+  function toggleReview(questionIndex: number) {
+    setMarkedForReview((current) =>
+      current.includes(questionIndex)
+        ? current.filter((item) => item !== questionIndex)
+        : [...current, questionIndex],
+    );
+  }
+
   const [progressRestored, setProgressRestored] = useState(false);
   const storageKey = user ? `mock-interview-progress:${user.id}` : null;
 
@@ -160,16 +170,6 @@ function MockInterviewPage() {
     return () => window.clearInterval(timer);
   }, [stage, idx]);
 
-  useEffect(() => {
-    if (stage !== "active" || questionElapsed < SECONDS_PER_QUESTION) return;
-    if (idx < questions.length - 1) {
-      setIdx((current) => current + 1);
-      setQuestionElapsed(0);
-    } else {
-      void endInterview();
-    }
-  }, [stage, questionElapsed, idx, questions.length, endInterview]);
-
   async function startInterview() {
     if (!user) return;
 
@@ -196,6 +196,7 @@ function MockInterviewPage() {
     setIdx(0);
     setElapsed(0);
     setQuestionElapsed(0);
+    setMarkedForReview([]);
     setStage("active");
   }
 
@@ -247,6 +248,16 @@ function MockInterviewPage() {
     }
   }, [user, questions, answers, difficulty, elapsed, storageKey]);
 
+  useEffect(() => {
+    if (stage !== "active" || questionElapsed < SECONDS_PER_QUESTION) return;
+    if (idx < questions.length - 1) {
+      setIdx((current) => current + 1);
+      setQuestionElapsed(0);
+    } else {
+      void endInterview();
+    }
+  }, [stage, questionElapsed, idx, questions.length, endInterview]);
+
   function resetAll() {
     setStage("setup");
     setQuestions([]);
@@ -255,6 +266,7 @@ function MockInterviewPage() {
     setElapsed(0);
     setQuestionElapsed(0);
     setFeedback(null);
+    setMarkedForReview([]);
     if (storageKey) sessionStorage.removeItem(storageKey);
   }
 
@@ -285,6 +297,8 @@ function MockInterviewPage() {
           elapsed={elapsed}
           questionElapsed={questionElapsed}
           answered={answers.map((item) => Boolean(item.trim()))}
+          markedForReview={markedForReview}
+          onToggleReview={toggleReview}
           onSelect={(questionIndex) => {
             setIdx(questionIndex);
             setQuestionElapsed(0);
@@ -394,6 +408,8 @@ function ActiveView({
   elapsed,
   questionElapsed,
   answered,
+  markedForReview,
+  onToggleReview,
   onSelect,
   answer,
   onAnswer,
@@ -407,6 +423,8 @@ function ActiveView({
   elapsed: number;
   questionElapsed: number;
   answered: boolean[];
+  markedForReview: number[];
+  onToggleReview: (questionIndex: number) => void;
   onSelect: (questionIndex: number) => void;
   answer: string;
   onAnswer: (v: string) => void;
@@ -438,7 +456,7 @@ function ActiveView({
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-sm font-semibold">Question Navigator</h3>
           <span className="text-xs text-muted-foreground">
-            {answered.filter(Boolean).length} of {total} answered
+            {answered.filter(Boolean).length} answered · {markedForReview.length} marked
           </span>
         </div>
         <div className="grid grid-cols-5 gap-2">
@@ -452,12 +470,15 @@ function ActiveView({
               className={`rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
                 idx === questionIndex
                   ? "border-primary bg-primary text-primary-foreground"
-                  : answered[questionIndex]
-                    ? "border-green-500 bg-green-500/10 text-green-600"
-                    : "border-border bg-secondary text-foreground hover:bg-accent"
+                  : markedForReview.includes(questionIndex)
+                    ? "border-yellow-500 bg-yellow-500/10 text-yellow-700"
+                    : answered[questionIndex]
+                      ? "border-green-500 bg-green-500/10 text-green-600"
+                      : "border-border bg-secondary text-foreground hover:bg-accent"
               }`}
             >
               {questionIndex + 1}
+              {markedForReview.includes(questionIndex) ? " ★" : ""}
             </button>
           ))}
         </div>
@@ -477,6 +498,22 @@ function ActiveView({
           {question.question}
         </p>
         <div className="mt-6">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="mock-answer"
+              className="block text-xs font-bold uppercase tracking-wider text-muted-foreground"
+            >
+              Your Answer
+            </label>
+            <Button
+              type="button"
+              size="sm"
+              variant={markedForReview.includes(idx) ? "secondary" : "outline"}
+              onClick={() => onToggleReview(idx)}
+            >
+              {markedForReview.includes(idx) ? "★ Marked for Review" : "☆ Mark for Review"}
+            </Button>
+          </div>
           <label
             htmlFor="mock-answer"
             className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted-foreground"
