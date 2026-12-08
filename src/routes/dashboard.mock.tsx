@@ -1000,6 +1000,62 @@ function MockInterviewPage() {
           </div>
         )}
 
+        {interviewAnalytics.length > 0 && (
+          <div className="rounded-xl border border-border p-4">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <div>
+                <h3 className="font-semibold">Weekly practice goal</h3>
+                <p className="text-sm text-muted-foreground">
+                  Complete 5 mock interviews this week
+                </p>
+              </div>
+              <span className="text-sm font-semibold">
+                {(() => {
+                  const now = new Date();
+                  const weekStart = new Date(
+                    now.getFullYear(),
+                    now.getMonth(),
+                    now.getDate() - ((now.getDay() + 6) % 7),
+                  );
+                  const nextWeek = new Date(weekStart);
+                  nextWeek.setDate(weekStart.getDate() + 7);
+                  const completed = interviewAnalytics.filter((session) => {
+                    if (!session.completed_at) return false;
+                    const date = new Date(session.completed_at);
+                    return date >= weekStart && date < nextWeek;
+                  }).length;
+                  return `${completed}/5`;
+                })()}
+              </span>
+            </div>
+            {(() => {
+              const now = new Date();
+              const weekStart = new Date(
+                now.getFullYear(),
+                now.getMonth(),
+                now.getDate() - ((now.getDay() + 6) % 7),
+              );
+              const nextWeek = new Date(weekStart);
+              nextWeek.setDate(weekStart.getDate() + 7);
+              const completed = interviewAnalytics.filter((session) => {
+                if (!session.completed_at) return false;
+                const date = new Date(session.completed_at);
+                return date >= weekStart && date < nextWeek;
+              }).length;
+              return (
+                <>
+                  <Progress value={Math.min((completed / 5) * 100, 100)} />
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {completed >= 5
+                      ? "Weekly goal achieved! Great work."
+                      : `${5 - completed} more ${5 - completed === 1 ? "interview" : "interviews"} to reach your weekly goal`}
+                  </p>
+                </>
+              );
+            })()}
+          </div>
+        )}
+
         {!historyLoading && filteredInterviewHistory.length > 0 && (
           <div className="rounded-xl border border-border p-4">
             <h3 className="mb-3 font-semibold">Practice trends</h3>
