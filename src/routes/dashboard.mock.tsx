@@ -97,6 +97,23 @@ function MockInterviewPage() {
     },
   });
 
+  const { data: interviewAnalytics = [] } = useQuery({
+    queryKey: ["mock-interview-analytics", user?.id],
+    enabled: Boolean(user),
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("mock_interviews")
+        .select(
+          "score, completed_at, feedback(technical_score, communication_score, confidence_score, problem_solving_score)",
+        )
+        .eq("status", "completed")
+        .order("completed_at", { ascending: true, nullsFirst: false });
+
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
   useEffect(() => {
     if (!user || !storageKey) return;
 
@@ -289,6 +306,36 @@ function MockInterviewPage() {
     if (storageKey) sessionStorage.removeItem(storageKey);
   }
 
+  const completedScores = interviewAnalytics
+    .map((session) => session.score)
+    .filter((score): score is number => typeof score === "number");
+
+  const averageOverallScore = completedScores.length
+    ? Math.round(
+        completedScores.reduce((total, score) => total + score, 0) / completedScores.length,
+      )
+    : 0;
+
+  const feedbackEntries = interviewAnalytics.flatMap((session) => session.feedback ?? []);
+
+  const getAverageFeedbackScore = (scores: number[]) =>
+    scores.length
+      ? Math.round(scores.reduce((total, score) => total + score, 0) / scores.length)
+      : 0;
+
+  const averageTechnicalScore = getAverageFeedbackScore(
+    feedbackEntries.map((item) => item.technical_score),
+  );
+  const averageCommunicationScore = getAverageFeedbackScore(
+    feedbackEntries.map((item) => item.communication_score),
+  );
+  const averageConfidenceScore = getAverageFeedbackScore(
+    feedbackEntries.map((item) => item.confidence_score),
+  );
+  const averageProblemSolvingScore = getAverageFeedbackScore(
+    feedbackEntries.map((item) => item.problem_solving_score),
+  );
+
   return (
     <div>
       <PageHeader
@@ -296,6 +343,69 @@ function MockInterviewPage() {
         description="Simulate a real interview with random questions, a live timer, and instant AI feedback."
         crumbs={[{ label: "Mock Interview" }]}
       />
+
+      <section className="mb-6 space-y-4 rounded-2xl border border-border bg-card p-5">
+        <div className="flex items-center gap-2">
+          <TrendingUp className="h-5 w-5 text-primary" />
+          <div>
+            <h2 className="text-lg font-bold">Performance Analytics</h2>
+            <p className="text-sm text-muted-foreground">
+              Your overall progress across completed mock interviews.
+            </p>
+          </div>
+        </div>
+
+        {interviewAnalytics.length === 0 ? (
+          <p className="rounded-xl border border-dashed border-border p-5 text-center text-sm text-muted-foreground">
+            Complete a mock interview to see your performance analytics.
+          </p>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              {
+                label: "Completed Interviews",
+                value: interviewAnalytics.length,
+                suffix: "",
+              },
+              {
+                label: "Average Overall Score",
+                value: averageOverallScore,
+                suffix: "/100",
+              },
+              {
+                label: "Technical Skills",
+                value: averageTechnicalScore,
+                suffix: "/10",
+              },
+              {
+                label: "Communication",
+                value: averageCommunicationScore,
+                suffix: "/10",
+              },
+              {
+                label: "Confidence",
+                value: averageConfidenceScore,
+                suffix: "/10",
+              },
+              {
+                label: "Problem Solving",
+                value: averageProblemSolvingScore,
+                suffix: "/10",
+              },
+            ].map((metric) => (
+              <div key={metric.label} className="rounded-xl border border-border bg-background p-4">
+                <p className="text-sm text-muted-foreground">{metric.label}</p>
+                <p className="mt-2 text-2xl font-bold">
+                  {metric.value}
+                  <span className="ml-1 text-sm font-normal text-muted-foreground">
+                    {metric.suffix}
+                  </span>
+                </p>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       <section className="mb-6 space-y-4 rounded-2xl border border-border bg-card p-5">
         <div className="flex flex-wrap items-center justify-between gap-2">
