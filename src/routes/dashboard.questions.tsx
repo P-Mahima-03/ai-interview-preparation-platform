@@ -118,6 +118,7 @@ function QuestionsPage() {
   });
 
   const totalQuestions = questions?.length ?? 0;
+  const bookmarkedCount = bookmarks?.size ?? 0;
   const completedQuestions = progress
     ? Array.from(progress.values()).filter((item) => item.completed).length
     : 0;
@@ -285,9 +286,15 @@ function QuestionsPage() {
       </div>
 
       {!questionsLoading && (
-        <p className="mt-3 text-right text-xs text-muted-foreground sm:text-sm">
-          Showing {filtered.length} of {totalQuestions} questions
-        </p>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground sm:text-sm">
+          <span>
+            Showing {filtered.length} of {totalQuestions} questions
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 font-medium text-primary">
+            <Bookmark className="size-3.5" aria-hidden="true" />
+            Bookmarked: {bookmarkedCount}
+          </span>
+        </div>
       )}
 
       <div className="mt-6">
