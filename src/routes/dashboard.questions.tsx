@@ -101,10 +101,7 @@ function QuestionsPage() {
     if (!recentHistoryLoaded || typeof window === "undefined") return;
 
     try {
-      window.localStorage.setItem(
-        RECENTLY_VIEWED_STORAGE_KEY,
-        JSON.stringify(recentlyViewedIds),
-      );
+      window.localStorage.setItem(RECENTLY_VIEWED_STORAGE_KEY, JSON.stringify(recentlyViewedIds));
     } catch (error) {
       console.warn("Unable to save recently viewed question history.", error);
     }
