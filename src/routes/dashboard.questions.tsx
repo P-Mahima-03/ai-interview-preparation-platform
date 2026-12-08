@@ -20,6 +20,8 @@ import { StatCard } from "@/components/dashboard/StatCard";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Dialog,
@@ -62,6 +64,7 @@ function QuestionsPage() {
   const [category, setCategory] = useState<string>("all");
   const [difficulty, setDifficulty] = useState<string>("all");
   const [sort, setSort] = useState<QuestionSort>("newest");
+  const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false);
   const [page, setPage] = useState(1);
   const [active, setActive] = useState<Question | null>(null);
   const [note, setNote] = useState("");
@@ -145,6 +148,7 @@ function QuestionsPage() {
     return questions.filter((q) => {
       if (category !== "all" && q.category_id !== category) return false;
       if (difficulty !== "all" && q.difficulty !== difficulty) return false;
+      if (showBookmarkedOnly && !bookmarks?.has(q.id)) return false;
       if (search) {
         const s = search.toLowerCase();
         if (!q.title.toLowerCase().includes(s) && !q.question.toLowerCase().includes(s))
@@ -152,8 +156,12 @@ function QuestionsPage() {
       }
       return true;
     });
-  }, [questions, category, difficulty, search]);
+  }, [questions, category, difficulty, search, showBookmarkedOnly, bookmarks]);
 
+  const matchingBookmarkedCount = useMemo(
+    () => filtered.filter((q) => bookmarks?.has(q.id)).length,
+    [filtered, bookmarks],
+  );
   const sortedQuestions = useMemo(() => {
     const sorted = [...filtered];
     if (sort === "title-asc") {
@@ -329,11 +337,29 @@ function QuestionsPage() {
         </Select>
       </div>
 
+      <div className="mt-3 flex items-center gap-2">
+        <Checkbox
+          id="bookmarked-only"
+          checked={showBookmarkedOnly}
+          onCheckedChange={(checked) => {
+            setShowBookmarkedOnly(checked === true);
+            setPage(1);
+          }}
+        />
+        <Label
+          htmlFor="bookmarked-only"
+          className="cursor-pointer text-xs text-muted-foreground sm:text-sm"
+        >
+          Bookmarked only
+        </Label>
+      </div>
+
       {!questionsLoading && (
         <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground sm:text-sm">
           <span>
             Showing {filtered.length} of {totalQuestions} questions
           </span>
+          <span>Bookmarked in results: {matchingBookmarkedCount}</span>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/5 px-2.5 py-1 font-medium text-primary">
             <Bookmark className="size-3.5" aria-hidden="true" />
             Bookmarked: {bookmarkedCount}
@@ -360,6 +386,8 @@ function QuestionsPage() {
                   setSearch("");
                   setCategory("all");
                   setDifficulty("all");
+                  setShowBookmarkedOnly(false);
+                  setPage(1);
                 }}
               >
                 Clear filters
