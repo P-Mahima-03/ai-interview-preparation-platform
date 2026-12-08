@@ -616,6 +616,41 @@ function MockInterviewPage() {
           </div>
         )}
 
+        {!historyLoading && feedbackEntries.length > 0 && (
+          <div className="rounded-xl border border-border p-4">
+            <h3 className="mb-3 font-semibold">Feedback insights</h3>
+            {(() => {
+              const metrics = [
+                { label: "Technical", value: averageTechnicalScore },
+                { label: "Communication", value: averageCommunicationScore },
+                { label: "Confidence", value: averageConfidenceScore },
+                { label: "Problem Solving", value: averageProblemSolvingScore },
+              ];
+              const strongest = [...metrics].sort((a, b) => b.value - a.value)[0];
+              const improvement = [...metrics].sort((a, b) => a.value - b.value)[0];
+
+              return (
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="rounded-lg bg-secondary/50 p-3">
+                    <p className="text-sm text-muted-foreground">Strongest skill</p>
+                    <p className="mt-1 text-xl font-bold">{strongest.label}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Average score: {strongest.value}/10
+                    </p>
+                  </div>
+                  <div className="rounded-lg bg-secondary/50 p-3">
+                    <p className="text-sm text-muted-foreground">Improvement area</p>
+                    <p className="mt-1 text-xl font-bold">{improvement.label}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Average score: {improvement.value}/10
+                    </p>
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
+
         {!historyLoading && filteredInterviewHistory.length > 0 && (
           <div className="rounded-xl border border-border p-4">
             <h3 className="mb-3 font-semibold">Score trend</h3>
