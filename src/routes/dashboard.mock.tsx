@@ -650,6 +650,81 @@ function MockInterviewPage() {
           </div>
         )}
 
+        {!historyLoading &&
+          filteredInterviewHistory.some(
+            (session) =>
+              typeof session.duration_minutes === "number" && session.duration_minutes > 0,
+          ) && (
+            <div className="rounded-xl border border-border p-4">
+              <h3 className="mb-3 font-semibold">Interview duration insights</h3>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {(() => {
+                  const durations = filteredInterviewHistory
+                    .map((session) => session.duration_minutes)
+                    .filter(
+                      (duration): duration is number =>
+                        typeof duration === "number" && duration > 0,
+                    );
+                  const totalMinutes = durations.reduce((total, duration) => total + duration, 0);
+                  const averageMinutes = Math.round(totalMinutes / durations.length);
+                  const longestMinutes = Math.max(...durations);
+
+                  return [
+                    { label: "Total practice time", value: `${totalMinutes} min` },
+                    { label: "Average duration", value: `${averageMinutes} min` },
+                    { label: "Longest interview", value: `${longestMinutes} min` },
+                  ].map((item) => (
+                    <div key={item.label} className="rounded-lg bg-secondary/50 p-3">
+                      <p className="text-sm text-muted-foreground">{item.label}</p>
+                      <p className="mt-1 text-xl font-bold">{item.value}</p>
+                    </div>
+                  ));
+                })()}
+              </div>
+            </div>
+          )}
+
+        {!historyLoading &&
+          filteredInterviewHistory.some((session) => (session.duration_minutes ?? 0) > 0) && (
+            <div className="rounded-xl border border-border p-4">
+              <h3 className="mb-3 font-semibold">Practice duration insights</h3>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="rounded-lg bg-secondary/50 p-3">
+                  <p className="text-sm text-muted-foreground">Total practice time</p>
+                  <p className="mt-1 text-xl font-bold">
+                    {Math.floor(
+                      filteredInterviewHistory.reduce(
+                        (total, session) => total + (session.duration_minutes ?? 0),
+                        0,
+                      ) / 60,
+                    )}
+                    h{" "}
+                    {filteredInterviewHistory.reduce(
+                      (total, session) => total + (session.duration_minutes ?? 0),
+                      0,
+                    ) % 60}
+                    m
+                  </p>
+                </div>
+                <div className="rounded-lg bg-secondary/50 p-3">
+                  <p className="text-sm text-muted-foreground">Average session duration</p>
+                  <p className="mt-1 text-xl font-bold">
+                    {Math.round(
+                      filteredInterviewHistory.reduce(
+                        (total, session) => total + (session.duration_minutes ?? 0),
+                        0,
+                      ) /
+                        filteredInterviewHistory.filter(
+                          (session) => (session.duration_minutes ?? 0) > 0,
+                        ).length,
+                    )}{" "}
+                    min
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
         {historyLoading ? (
           <p className="py-4 text-sm text-muted-foreground">Loading your interview history...</p>
         ) : interviewHistory.length === 0 ? (
