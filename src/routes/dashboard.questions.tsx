@@ -125,6 +125,13 @@ function QuestionsPage() {
     });
     return counts;
   }, [questions]);
+  const difficultyQuestionCounts = useMemo(() => {
+    const counts: Record<Difficulty, number> = { easy: 0, medium: 0, hard: 0 };
+    (questions ?? []).forEach((question) => {
+      counts[question.difficulty] += 1;
+    });
+    return counts;
+  }, [questions]);
   const bookmarkedCount = bookmarks?.size ?? 0;
   const completedQuestions = progress
     ? Array.from(progress.values()).filter((item) => item.completed).length
@@ -284,10 +291,10 @@ function QuestionsPage() {
             <SelectValue placeholder="Difficulty" />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All levels</SelectItem>
-            <SelectItem value="easy">Easy</SelectItem>
-            <SelectItem value="medium">Medium</SelectItem>
-            <SelectItem value="hard">Hard</SelectItem>
+            <SelectItem value="all">All levels ({totalQuestions})</SelectItem>
+            <SelectItem value="easy">Easy ({difficultyQuestionCounts.easy})</SelectItem>
+            <SelectItem value="medium">Medium ({difficultyQuestionCounts.medium})</SelectItem>
+            <SelectItem value="hard">Hard ({difficultyQuestionCounts.hard})</SelectItem>
           </SelectContent>
         </Select>
       </div>
