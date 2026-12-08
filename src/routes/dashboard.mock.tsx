@@ -558,6 +558,25 @@ function MockInterviewPage() {
             >
               Export CSV
             </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setHistorySearch("");
+                setHistoryDifficulty("all");
+                setHistoryDateRange("all");
+                setHistorySort("newest");
+              }}
+              disabled={
+                !historySearch &&
+                historyDifficulty === "all" &&
+                historyDateRange === "all" &&
+                historySort === "newest"
+              }
+            >
+              Reset filters
+            </Button>
             <span className="text-xs font-semibold text-muted-foreground">Last 5 sessions</span>
           </div>
         </div>
