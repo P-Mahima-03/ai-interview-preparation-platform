@@ -100,6 +100,7 @@ function MockInterviewPage() {
   });
 
   const [historySort, setHistorySort] = useState("newest");
+  const [historySearch, setHistorySearch] = useState("");
 
   const { data: interviewAnalytics = [] } = useQuery({
     queryKey: ["mock-interview-analytics", user?.id],
@@ -126,8 +127,14 @@ function MockInterviewPage() {
     const matchesDate =
       historyDateRange === "all" ||
       (Number.isFinite(sessionDate) && sessionDate >= Date.now() - days * 86400000);
+    const searchTerm = historySearch.trim().toLowerCase();
+    const feedbackSummary = session.feedback?.[0]?.summary ?? "";
+    const searchableText = [session.difficulty, feedbackSummary, session.score]
+      .join(" ")
+      .toLowerCase();
+    const matchesSearch = !searchTerm || searchableText.includes(searchTerm);
 
-    return matchesDifficulty && matchesDate;
+    return matchesDifficulty && matchesDate && matchesSearch;
   });
 
   function exportInterviewHistory() {
@@ -494,6 +501,14 @@ function MockInterviewPage() {
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="search"
+              value={historySearch}
+              onChange={(event) => setHistorySearch(event.target.value)}
+              placeholder="Search history..."
+              className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm sm:w-48"
+              aria-label="Search interview history"
+            />
             <Select value={historyDifficulty} onValueChange={setHistoryDifficulty}>
               <SelectTrigger className="w-[145px]">
                 <SelectValue placeholder="Difficulty" />
