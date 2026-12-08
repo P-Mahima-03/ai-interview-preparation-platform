@@ -130,6 +130,68 @@ function MockInterviewPage() {
     return matchesDifficulty && matchesDate;
   });
 
+  function exportInterviewHistory() {
+    if (filteredInterviewHistory.length === 0) {
+      toast.error("No interviews available to export");
+      return;
+    }
+
+    const headers = [
+      "Completed At",
+      "Difficulty",
+      "Questions",
+      "Duration (Minutes)",
+      "Overall Score",
+      "Technical Score",
+      "Communication Score",
+      "Confidence Score",
+      "Problem Solving Score",
+      "Feedback Summary",
+    ];
+
+    const escapeCsv = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+
+    const rows = [...filteredInterviewHistory]
+      .sort((a, b) => {
+        const dateA = new Date(a.completed_at ?? a.created_at).getTime();
+        const dateB = new Date(b.completed_at ?? b.created_at).getTime();
+        return historySort === "newest" ? dateB - dateA : dateA - dateB;
+      })
+      .map((session) => {
+        const report = session.feedback?.[0];
+
+        return [
+          session.completed_at ?? session.created_at,
+          session.difficulty,
+          session.question_count,
+          session.duration_minutes ?? 0,
+          session.score ?? 0,
+          report?.technical_score ?? "",
+          report?.communication_score ?? "",
+          report?.confidence_score ?? "",
+          report?.problem_solving_score ?? "",
+          report?.summary ?? "",
+        ];
+      });
+
+    const csv = [headers, ...rows].map((row) => row.map(escapeCsv).join(",")).join("\r\n");
+
+    const blob = new Blob(["\uFEFF", csv], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    link.href = url;
+    link.download = `mock-interview-history-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+
+    toast.success("Interview history exported successfully");
+  }
+
   useEffect(() => {
     if (!user || !storageKey) return;
 
@@ -463,6 +525,15 @@ function MockInterviewPage() {
                 <SelectItem value="oldest">Oldest first</SelectItem>
               </SelectContent>
             </Select>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={exportInterviewHistory}
+              disabled={historyLoading || filteredInterviewHistory.length === 0}
+            >
+              Export CSV
+            </Button>
             <span className="text-xs font-semibold text-muted-foreground">Last 5 sessions</span>
           </div>
         </div>
