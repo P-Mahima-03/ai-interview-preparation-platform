@@ -293,9 +293,31 @@ function ActiveView({
   onNext: () => void;
   onEnd: () => void;
 }) {
+  const [questionElapsed, setQuestionElapsed] = useState(0);
+
+  useEffect(() => {
+    setQuestionElapsed(0);
+  }, [idx]);
+
+  useEffect(() => {
+    if (questionElapsed >= SECONDS_PER_QUESTION) {
+      if (idx < total - 1) {
+        onNext();
+      } else {
+        onEnd();
+      }
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      setQuestionElapsed((seconds) => seconds + 1);
+    }, 1000);
+
+    return () => window.clearInterval(timer);
+  }, [questionElapsed, idx, total, onNext, onEnd]);
+
   const pct = Math.min(100, ((idx + 1) / total) * 100);
-  const qSeconds = Math.min(elapsed, SECONDS_PER_QUESTION);
-  const remaining = Math.max(0, SECONDS_PER_QUESTION - qSeconds);
+  const remaining = Math.max(0, SECONDS_PER_QUESTION - questionElapsed);
 
   return (
     <div className="space-y-6">
