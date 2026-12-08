@@ -99,6 +99,8 @@ function MockInterviewPage() {
     },
   });
 
+  const [historySort, setHistorySort] = useState("newest");
+
   const { data: interviewAnalytics = [] } = useQuery({
     queryKey: ["mock-interview-analytics", user?.id],
     enabled: Boolean(user),
@@ -452,6 +454,15 @@ function MockInterviewPage() {
                 <SelectItem value="90">Last 90 days</SelectItem>
               </SelectContent>
             </Select>
+            <Select value={historySort} onValueChange={setHistorySort}>
+              <SelectTrigger className="h-8 w-36">
+                <SelectValue placeholder="Sort by" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="newest">Latest first</SelectItem>
+                <SelectItem value="oldest">Oldest first</SelectItem>
+              </SelectContent>
+            </Select>
             <span className="text-xs font-semibold text-muted-foreground">Last 5 sessions</span>
           </div>
         </div>
@@ -474,66 +485,72 @@ function MockInterviewPage() {
           </div>
         ) : (
           <div className="space-y-3">
-            {filteredInterviewHistory.map((session) => {
-              const report = session.feedback?.[0];
+            {[...filteredInterviewHistory]
+              .sort((a, b) => {
+                const dateA = new Date(a.completed_at ?? a.created_at).getTime();
+                const dateB = new Date(b.completed_at ?? b.created_at).getTime();
+                return historySort === "newest" ? dateB - dateA : dateA - dateB;
+              })
+              .map((session) => {
+                const report = session.feedback?.[0];
 
-              return (
-                <article key={session.id} className="rounded-xl border border-border p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <h3 className="font-semibold">Mock Interview</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">
-                        {session.completed_at
-                          ? new Date(session.completed_at).toLocaleString()
-                          : new Date(session.created_at).toLocaleString()}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-2xl font-bold">
-                        {session.score ?? 0}
-                        <span className="text-sm font-normal text-muted-foreground">/100</span>
-                      </p>
-                      <p className="text-xs text-muted-foreground">Overall score</p>
-                    </div>
-                  </div>
-
-                  <div className="mt-3 flex flex-wrap gap-2 text-xs">
-                    <span className="rounded-full bg-secondary px-3 py-1 capitalize">
-                      {session.difficulty}
-                    </span>
-                    <span className="rounded-full bg-secondary px-3 py-1">
-                      {session.question_count} questions
-                    </span>
-                    <span className="rounded-full bg-secondary px-3 py-1">
-                      {session.duration_minutes ?? 0} min
-                    </span>
-                  </div>
-
-                  {report && (
-                    <>
-                      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                        {[
-                          ["Technical", report.technical_score],
-                          ["Communication", report.communication_score],
-                          ["Confidence", report.confidence_score],
-                          ["Problem Solving", report.problem_solving_score],
-                        ].map(([label, value]) => (
-                          <div key={label} className="rounded-lg bg-secondary/60 p-3">
-                            <p className="text-xs text-muted-foreground">{label}</p>
-                            <p className="mt-1 font-bold">{value}/100</p>
-                          </div>
-                        ))}
-                      </div>
-                      {report.summary && (
-                        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-                          {report.summary}
+                return (
+                  <article key={session.id} className="rounded-xl border border-border p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div>
+                        <h3 className="font-semibold">Mock Interview</h3>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          {session.completed_at
+                            ? new Date(session.completed_at).toLocaleString()
+                            : new Date(session.created_at).toLocaleString()}
                         </p>
-                      )}
-                    </>
-                  )}
-                </article>
-              );
-            })}
+                      </div>
+                      <div className="text-right">
+                        <p className="text-2xl font-bold">
+                          {session.score ?? 0}
+                          <span className="text-sm font-normal text-muted-foreground">/100</span>
+                        </p>
+                        <p className="text-xs text-muted-foreground">Overall score</p>
+                      </div>
+                    </div>
+
+                    <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                      <span className="rounded-full bg-secondary px-3 py-1 capitalize">
+                        {session.difficulty}
+                      </span>
+                      <span className="rounded-full bg-secondary px-3 py-1">
+                        {session.question_count} questions
+                      </span>
+                      <span className="rounded-full bg-secondary px-3 py-1">
+                        {session.duration_minutes ?? 0} min
+                      </span>
+                    </div>
+
+                    {report && (
+                      <>
+                        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+                          {[
+                            ["Technical", report.technical_score],
+                            ["Communication", report.communication_score],
+                            ["Confidence", report.confidence_score],
+                            ["Problem Solving", report.problem_solving_score],
+                          ].map(([label, value]) => (
+                            <div key={label} className="rounded-lg bg-secondary/60 p-3">
+                              <p className="text-xs text-muted-foreground">{label}</p>
+                              <p className="mt-1 font-bold">{value}/100</p>
+                            </div>
+                          ))}
+                        </div>
+                        {report.summary && (
+                          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                            {report.summary}
+                          </p>
+                        )}
+                      </>
+                    )}
+                  </article>
+                );
+              })}
           </div>
         )}
       </section>
