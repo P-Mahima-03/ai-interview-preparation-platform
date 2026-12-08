@@ -1,12 +1,22 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Bookmark, BookmarkCheck, CheckCircle2, Circle, Search, FileText, X } from "lucide-react";
+import {
+  Bookmark,
+  BookmarkCheck,
+  BookOpen,
+  CheckCircle2,
+  Circle,
+  Search,
+  FileText,
+  X,
+} from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { EmptyState } from "@/components/dashboard/EmptyState";
+import { StatCard } from "@/components/dashboard/StatCard";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -65,7 +75,7 @@ function QuestionsPage() {
     },
   });
 
-  const { data: questions, isLoading } = useQuery({
+  const { data: questions, isLoading: questionsLoading } = useQuery({
     queryKey: ["questions"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -91,7 +101,7 @@ function QuestionsPage() {
     },
   });
 
-  const { data: progress } = useQuery({
+  const { data: progress, isLoading: progressLoading } = useQuery({
     queryKey: ["progress", user?.id],
     enabled: !!user,
     queryFn: async () => {
@@ -106,6 +116,12 @@ function QuestionsPage() {
       return map;
     },
   });
+
+  const totalQuestions = questions?.length ?? 0;
+  const completedQuestions = progress
+    ? Array.from(progress.values()).filter((item) => item.completed).length
+    : 0;
+  const statsLoading = questionsLoading || progressLoading;
 
   const filtered = useMemo(() => {
     if (!questions) return [];
@@ -183,6 +199,26 @@ function QuestionsPage() {
         crumbs={[{ label: "Questions" }]}
       />
 
+      <div className="mb-6 grid gap-4 sm:grid-cols-3">
+        <StatCard
+          label="Total Questions"
+          value={questionsLoading ? "—" : totalQuestions}
+          icon={BookOpen}
+          tone="primary"
+        />
+        <StatCard
+          label="Completed Questions"
+          value={progressLoading ? "—" : completedQuestions}
+          icon={CheckCircle2}
+          tone="success"
+        />
+        <StatCard
+          label="Remaining Questions"
+          value={statsLoading ? "—" : totalQuestions - completedQuestions}
+          icon={Circle}
+        />
+      </div>
+
       <div className="flex flex-col gap-3 sm:flex-row">
         <div className="relative flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -235,7 +271,7 @@ function QuestionsPage() {
       </div>
 
       <div className="mt-6">
-        {isLoading ? (
+        {questionsLoading ? (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
               <Skeleton key={i} className="h-44 w-full rounded-2xl" />
