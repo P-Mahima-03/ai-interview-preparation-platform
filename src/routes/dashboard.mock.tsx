@@ -322,7 +322,13 @@ function MockInterviewPage() {
       )}
 
       {stage === "result" && feedback && (
-        <ResultView feedback={feedback} elapsedSec={elapsed} onReset={resetAll} />
+        <ResultView
+          feedback={feedback}
+          elapsedSec={elapsed}
+          questions={questions}
+          answers={answers}
+          onReset={resetAll}
+        />
       )}
     </div>
   );
@@ -562,10 +568,14 @@ function ActiveView({
 function ResultView({
   feedback,
   elapsedSec,
+  questions,
+  answers,
   onReset,
 }: {
   feedback: MockFeedback;
   elapsedSec: number;
+  questions: Question[];
+  answers: string[];
   onReset: () => void;
 }) {
   const scores = [
@@ -644,6 +654,64 @@ function ResultView({
         <FeedbackList title="Weaknesses" items={feedback.weaknesses} tone="warning" />
         <FeedbackList title="Suggestions" items={feedback.suggestions} tone="primary" />
       </div>
+
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-xl font-bold">Question-wise Answer Review</h3>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Review your responses from this interview.
+            </p>
+          </div>
+          <div className="flex gap-3 text-xs font-semibold">
+            <span className="text-green-600">
+              {answers.filter((answer) => answer.trim().length > 0).length} Answered
+            </span>
+            <span className="text-destructive">
+              {answers.filter((answer) => !answer.trim()).length} Not answered
+            </span>
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          {questions.map((question, index) => {
+            const answer = answers[index]?.trim() ?? "";
+
+            return (
+              <article key={question.id} className="rounded-2xl border border-border bg-card p-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Question {index + 1}
+                  </span>
+                  <span
+                    className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      answer
+                        ? "bg-green-500/10 text-green-600"
+                        : "bg-destructive/10 text-destructive"
+                    }`}
+                  >
+                    {answer ? "Answered" : "Not Answered"}
+                  </span>
+                </div>
+
+                <h4 className="mt-3 font-semibold">{question.title}</h4>
+                <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
+                  {question.question}
+                </p>
+
+                <div className="mt-4 rounded-xl bg-secondary/60 p-4">
+                  <p className="mb-2 text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                    Your Answer
+                  </p>
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed">
+                    {answer || "No answer was submitted for this question."}
+                  </p>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      </section>
 
       <div className="flex justify-end">
         <Button onClick={onReset} className="bg-brand-gradient text-white">
