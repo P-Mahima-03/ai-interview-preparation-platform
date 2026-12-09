@@ -27,7 +27,7 @@ export function Testimonials() {
       <div className="mx-auto max-w-7xl px-6">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-xs font-bold uppercase tracking-widest text-primary">
-            Loved by Engineers
+            Trusted by Future Engineers
           </p>
           <h2 className="mt-3 text-4xl font-bold tracking-tight md:text-5xl">
             From <span className="gradient-text">first interview</span> to first offer.
