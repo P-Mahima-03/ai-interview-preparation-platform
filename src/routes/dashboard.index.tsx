@@ -14,6 +14,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { StatCard } from "@/components/dashboard/StatCard";
+import { PracticePlanner } from "@/components/dashboard/PracticePlanner";
+import { weeklyActivity } from "@/lib/weekly-activity";
 import { WeeklyChart } from "@/components/dashboard/WeeklyChart";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -21,17 +23,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 export const Route = createFileRoute("/dashboard/")({
   component: DashboardHome,
 });
-
-// Generate a stable weekly activity dataset (placeholder data, deterministic).
-const weeklyData = [
-  { day: "Mon", questions: 5, minutes: 32 },
-  { day: "Tue", questions: 8, minutes: 48 },
-  { day: "Wed", questions: 3, minutes: 22 },
-  { day: "Thu", questions: 10, minutes: 65 },
-  { day: "Fri", questions: 6, minutes: 40 },
-  { day: "Sat", questions: 12, minutes: 80 },
-  { day: "Sun", questions: 9, minutes: 55 },
-];
 
 function DashboardHome() {
   const { user } = useAuth();
@@ -74,7 +65,7 @@ function DashboardHome() {
       const { data } = await supabase
         .from("questions")
         .select("id, title, question, difficulty, category_id, interview_categories(name, slug)")
-        .limit(50);
+        .order("id").limit(50);
       if (!data || data.length === 0) return null;
       const seed = new Date().toISOString().slice(0, 10);
       const idx = Array.from(seed).reduce((a, c) => a + c.charCodeAt(0), 0) % data.length;
@@ -94,6 +85,23 @@ function DashboardHome() {
         .limit(1)
         .maybeSingle();
       return data;
+    },
+  });
+
+  const { data: activity, isError: activityError, isLoading: activityLoading } = useQuery({
+    queryKey: ["weekly-activity", user?.id],
+    enabled: !!user,
+    queryFn: async () => {
+      const since = new Date();
+      since.setDate(since.getDate() - 6);
+      since.setHours(0, 0, 0, 0);
+      const [progress, mocks] = await Promise.all([
+        supabase.from("progress").select("completed_at").eq("user_id", user!.id).eq("completed", true).gte("completed_at", since.toISOString()),
+        supabase.from("mock_interviews").select("completed_at, duration_minutes").eq("user_id", user!.id).eq("status", "completed").gte("completed_at", since.toISOString()),
+      ]);
+      if (progress.error) throw progress.error;
+      if (mocks.error) throw mocks.error;
+      return weeklyActivity(progress.data ?? [], mocks.data ?? []);
     },
   });
 
@@ -129,16 +137,17 @@ function DashboardHome() {
         <StatCard label="Study Time" value={`${profile?.total_study_minutes ?? 0}m`} icon={Timer} />
       </div>
 
+      {user && <PracticePlanner key={user.id} userId={user.id} weeklyCompleted={activity ? activity.reduce((sum, day) => sum + day.questions, 0) : null} />}
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
         <div className="rounded-2xl border border-border bg-card p-6 lg:col-span-2">
           <div className="mb-4 flex items-end justify-between">
             <div>
               <h3 className="text-lg font-bold">Weekly Activity</h3>
-              <p className="text-xs text-muted-foreground">Questions answered and time studied</p>
+              <p className="text-xs text-muted-foreground">Questions completed and mock interview minutes</p>
             </div>
-            <span className="text-xs font-semibold text-success">+18% vs last week</span>
+            <span className="text-xs text-muted-foreground">Last 7 days</span>
           </div>
-          <WeeklyChart data={weeklyData} />
+          {activityLoading ? <Skeleton className="h-64 w-full" /> : activityError ? <p role="alert">Could not load activity.</p> : <WeeklyChart data={activity ?? []} />}
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-6">
@@ -200,7 +209,7 @@ function DashboardHome() {
               </div>
               <Link to="/dashboard/mock" className="mt-4 inline-block">
                 <Button size="sm" className="bg-brand-gradient text-white">
-                  Resume <ArrowRight className="ml-2 size-3.5" />
+                  Practice again <ArrowRight className="ml-2 size-3.5" />
                 </Button>
               </Link>
             </div>
@@ -220,20 +229,9 @@ function DashboardHome() {
 
         <div className="rounded-2xl border border-border bg-card p-6">
           <h3 className="text-lg font-bold">Recent Activity</h3>
-          <p className="mt-1 text-xs text-muted-foreground">Your last few actions.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Your latest recorded interview.</p>
           <ul className="mt-5 space-y-3">
-            {[
-              { t: "Solved Two Sum (DSA)", time: "2h ago", color: "bg-success" },
-              { t: "Bookmarked “What is OOP?”", time: "5h ago", color: "bg-primary" },
-              { t: "Completed mock interview", time: "1d ago", color: "bg-warning" },
-              { t: "Earned “7-day streak” badge", time: "2d ago", color: "bg-brand-purple" },
-            ].map((a) => (
-              <li key={a.t} className="flex items-center gap-3 text-sm">
-                <span className={`size-2 rounded-full ${a.color}`} />
-                <span className="flex-1 text-foreground">{a.t}</span>
-                <span className="text-xs text-muted-foreground">{a.time}</span>
-              </li>
-            ))}
+            {lastMock ? <li className="text-sm">Latest interview: {lastMock.status} · {new Date(lastMock.started_at).toLocaleDateString()}</li> : <li className="text-sm text-muted-foreground">No interview activity yet.</li>}
           </ul>
         </div>
       </div>
