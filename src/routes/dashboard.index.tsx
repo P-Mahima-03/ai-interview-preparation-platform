@@ -232,7 +232,7 @@ function DashboardHome() {
 
         <div className="rounded-2xl border border-border bg-card p-6">
           <h3 className="text-lg font-bold">Recent Activity</h3>
-          <p className="mt-1 text-xs text-muted-foreground">Your latest recorded interview.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Stay updated on your latest interview practice and progress.</p>
           <ul className="mt-5 space-y-3">
             {lastMock ? <li className="text-sm">Latest interview: {lastMock.status} · {new Date(lastMock.started_at).toLocaleDateString()}</li> : <li className="text-sm text-muted-foreground">No interview activity yet.</li>}
           </ul>
