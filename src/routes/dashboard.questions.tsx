@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { ReviewQueue } from "@/components/dashboard/ReviewQueue";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { EmptyState } from "@/components/dashboard/EmptyState";
 import { StatCard } from "@/components/dashboard/StatCard";
@@ -108,7 +109,7 @@ function QuestionsPage() {
     },
   });
 
-  const { data: questions, isLoading: questionsLoading } = useQuery({
+  const { data: questions, isLoading: questionsLoading, isError: questionsError, refetch: retryQuestions } = useQuery({
     queryKey: ["questions"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -201,7 +202,9 @@ function QuestionsPage() {
   }, [filtered, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const pageItems = sortedQuestions.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const currentPage = Math.min(page, totalPages);
+  useEffect(() => { if (page !== currentPage) setPage(currentPage); }, [page, currentPage]);
+  const pageItems = sortedQuestions.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const difficultyFilters = [
     { value: "all", label: "All", count: totalQuestions },
     { value: "easy", label: "Easy", count: difficultyQuestionCounts.easy },
@@ -283,6 +286,8 @@ function QuestionsPage() {
         crumbs={[{ label: "Questions" }]}
       />
 
+      {questionsError && <div role="alert" className="mb-4 text-destructive">Unable to load questions. <Button variant="outline" onClick={() => void retryQuestions()}>Retry</Button></div>}
+      {user && questions && <ReviewQueue key={user.id} userId={user.id} questions={questions} />}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <StatCard
           label="Total Questions"
