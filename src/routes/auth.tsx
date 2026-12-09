@@ -59,7 +59,7 @@ function AuthPage() {
     setLoading(true);
     try {
       if (isSignup) {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: {
@@ -69,7 +69,8 @@ function AuthPage() {
         });
         if (error) throw error;
         toast.success("Account created! Check your email if confirmation is required.");
-        navigate({ to: "/dashboard" });
+        if (data.session) navigate({ to: "/dashboard" });
+        else navigate({ to: "/auth", search: { mode: "signin" } });
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
         if (error) throw error;
@@ -95,6 +96,8 @@ function AuthPage() {
       }
       if (result.redirected) return;
       navigate({ to: "/dashboard" });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Google sign-in failed");
     } finally {
       setLoading(false);
     }

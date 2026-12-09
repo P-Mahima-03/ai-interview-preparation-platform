@@ -136,8 +136,10 @@ function RootComponent() {
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      router.invalidate();
-      if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
+      if (event === "SIGNED_OUT") queryClient.clear();
+      else void queryClient.invalidateQueries();
+      // Run router loaders after the auth callback releases its lock.
+      window.setTimeout(() => void router.invalidate(), 0);
     });
     return () => sub.subscription.unsubscribe();
   }, [router, queryClient]);

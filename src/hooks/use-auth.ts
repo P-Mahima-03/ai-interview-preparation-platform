@@ -12,17 +12,27 @@ export function useAuth() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
+    let eventReceived = false;
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      eventReceived = true;
       setUser(session?.user ?? null);
       setLoading(false);
     });
 
     supabase.auth.getSession().then(({ data }) => {
+      if (!active || eventReceived) return;
       setUser(data.session?.user ?? null);
       setLoading(false);
+    }).catch(() => {
+      if (active && !eventReceived) setLoading(false);
     });
 
-    return () => sub.subscription.unsubscribe();
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   return { user, loading };
