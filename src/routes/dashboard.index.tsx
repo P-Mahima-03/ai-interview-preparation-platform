@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { StatCard } from "@/components/dashboard/StatCard";
+import { ActivityGoals } from "@/components/dashboard/ActivityGoals";
 import { PracticePlanner } from "@/components/dashboard/PracticePlanner";
 import { weeklyActivity } from "@/lib/weekly-activity";
 import { WeeklyChart } from "@/components/dashboard/WeeklyChart";
@@ -49,11 +50,12 @@ function DashboardHome() {
     queryKey: ["progress-count", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { count } = await supabase
+      const { count, error } = await supabase
         .from("progress")
         .select("*", { count: "exact", head: true })
         .eq("user_id", user!.id)
         .eq("completed", true);
+      if (error) throw error;
       return count ?? 0;
     },
   });
@@ -138,6 +140,7 @@ function DashboardHome() {
       </div>
 
       {user && <PracticePlanner key={user.id} userId={user.id} weeklyCompleted={activity ? activity.reduce((sum, day) => sum + day.questions, 0) : null} />}
+      {user && activity && <ActivityGoals key={user.id} userId={user.id} days={activity.map(day => ({ questions: day.questions, minutes: day.minutes }))} />}
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
         <div className="rounded-2xl border border-border bg-card p-6 lg:col-span-2">
           <div className="mb-4 flex items-end justify-between">
