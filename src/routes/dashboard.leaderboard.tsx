@@ -11,43 +11,18 @@ export const Route = createFileRoute("/dashboard/leaderboard")({
   component: LeaderboardPage,
 });
 
-// Dummy global leaderboard. In production this comes from an aggregation view.
-const DUMMY = [
-  { name: "Ada Lovelace", xp: 9820, streak: 64 },
-  { name: "Linus Torvalds", xp: 8775, streak: 58 },
-  { name: "Margaret Hamilton", xp: 8120, streak: 51 },
-  { name: "Grace Hopper", xp: 7710, streak: 47 },
-  { name: "Dennis Ritchie", xp: 6900, streak: 39 },
-  { name: "Ken Thompson", xp: 6440, streak: 35 },
-  { name: "Barbara Liskov", xp: 6020, streak: 32 },
-  { name: "Donald Knuth", xp: 5610, streak: 29 },
-  { name: "Tim Berners-Lee", xp: 5180, streak: 27 },
-  { name: "Brian Kernighan", xp: 4920, streak: 22 },
-];
-
 function LeaderboardPage() {
   const { user } = useAuth();
 
-  const { data: me, isLoading } = useQuery({
-    queryKey: ["profile", user?.id],
-    enabled: !!user,
+  const { data: profiles = [], isLoading, isError } = useQuery({
+    queryKey: ["leaderboard"],
     queryFn: async () => {
-      const { data } = await supabase
-        .from("profiles")
-        .select("full_name, xp, daily_streak")
-        .eq("id", user!.id)
-        .maybeSingle();
-      return data;
+      const { data, error } = await supabase.from("profiles").select("id, full_name, xp, daily_streak").order("xp", { ascending: false }).order("id").limit(100);
+      if (error) throw error;
+      return data ?? [];
     },
   });
-
-  const meName = me?.full_name || user?.email?.split("@")[0] || "You";
-  const meRow = { name: meName, xp: me?.xp ?? 0, streak: me?.daily_streak ?? 0, isMe: true };
-
-  // Insert "you" into the dummy leaderboard and re-rank
-  const merged = [...DUMMY.map((r) => ({ ...r, isMe: false })), meRow]
-    .sort((a, b) => b.xp - a.xp)
-    .map((r, i) => ({ ...r, rank: i + 1 }));
+  const merged = profiles.map((p, i) => ({ name: p.full_name || "Learner", xp: p.xp, streak: p.daily_streak, isMe: p.id === user?.id, rank: i + 1 }));
   const top = merged.slice(0, 3);
   const rest = merged.slice(3);
 
@@ -59,10 +34,11 @@ function LeaderboardPage() {
         crumbs={[{ label: "Leaderboard" }]}
       />
 
+      {isError && <p role="alert">Could not load rankings.</p>}
       <Tabs defaultValue="global">
         <TabsList>
           <TabsTrigger value="global">Global</TabsTrigger>
-          <TabsTrigger value="weekly">Weekly</TabsTrigger>
+          <TabsTrigger value="weekly">Weekly (unavailable)</TabsTrigger>
           <TabsTrigger value="top">Top Learners</TabsTrigger>
         </TabsList>
 
@@ -113,7 +89,7 @@ function LeaderboardPage() {
           <div className="rounded-2xl border border-border bg-card p-8 text-center">
             <Trophy className="mx-auto size-8 text-primary" />
             <p className="mt-3 text-sm text-muted-foreground">
-              Weekly rankings reset every Monday. Earn XP this week to climb.
+              Weekly ranking requires historical XP records and is not available yet.
             </p>
           </div>
         </TabsContent>
