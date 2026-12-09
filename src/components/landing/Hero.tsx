@@ -10,14 +10,14 @@ export function Hero() {
           <div className="animate-fade-in-up">
             <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/5 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-primary">
               <Sparkles className="size-3.5" />
-              AI-Powered Career Growth
+              Your Next Interview Starts Here
             </div>
             <h1 className="mt-6 text-balance text-5xl font-extrabold leading-[1.05] tracking-tight md:text-6xl lg:text-7xl">
-              Master the <span className="gradient-text">Technical Interview</span> with AI.
+              Prepare Smarter. <span className="gradient-text">Interview Better.</span> With AI.
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">
-              Real-time coding challenges, behavioral simulations, and instant expert feedback
-              tailored for top-tier software engineering roles.
+              Practice technical questions, improve your communication, and experience realistic
+mock interviews with AI-powered feedback to build your interview confidence.
             </p>
             <div className="mt-10 flex flex-wrap items-center gap-4">
               <Link to="/auth" search={{ mode: "signup" }}>
@@ -31,7 +31,7 @@ export function Hero() {
               </Link>
               <a href="#features">
                 <Button size="lg" variant="outline" className="h-12 px-8 text-base font-semibold">
-                  See How It Works
+                  Explore Features
                 </Button>
               </a>
             </div>
