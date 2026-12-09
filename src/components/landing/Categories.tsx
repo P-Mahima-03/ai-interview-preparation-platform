@@ -28,7 +28,7 @@ export function Categories() {
               Interview Categories
             </p>
             <h2 className="mt-3 text-4xl font-bold tracking-tight md:text-5xl">
-              Practice across <span className="gradient-text">13 categories.</span>
+              Explore <span className="gradient-text">13 interview categories.</span>
             </h2>
           </div>
           <Link to="/auth" className="text-sm font-semibold text-primary hover:underline">
