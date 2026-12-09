@@ -36,6 +36,17 @@ function SettingsPage() {
   const [saving, setSaving] = useState(false);
   const [pwSaving, setPwSaving] = useState(false);
   const [notif, setNotif] = useState({ daily: true, tips: true, achievements: true });
+  const notifKey = user ? `intervize-notifications:${user.id}` : null;
+  useEffect(() => {
+    const defaults = { daily: true, tips: true, achievements: true };
+    try {
+      const saved = notifKey && JSON.parse(localStorage.getItem(notifKey) ?? "null");
+      if (saved) for (const key of Object.keys(defaults) as (keyof typeof defaults)[]) {
+        if (typeof saved[key] === "boolean") defaults[key] = saved[key];
+      }
+    } catch { /* storage unavailable */ }
+    setNotif(defaults);
+  }, [notifKey]);
 
   useEffect(() => {
     if (profile) {
@@ -51,10 +62,10 @@ function SettingsPage() {
     try {
       const { error } = await supabase
         .from("profiles")
-        .update({ full_name: fullName, bio })
-        .eq("id", user.id);
+        .upsert({ id: user.id, full_name: fullName.trim(), bio: bio.trim() }, { onConflict: "id" });
       if (error) throw error;
       qc.invalidateQueries({ queryKey: ["profile", user.id] });
+      qc.invalidateQueries({ queryKey: ["leaderboard"] });
       toast.success("Profile updated");
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update");
@@ -65,10 +76,11 @@ function SettingsPage() {
 
   async function changePassword(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const fd = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const fd = new FormData(form);
     const password = String(fd.get("password") ?? "");
-    if (password.length < 6) {
-      toast.error("Password must be at least 6 characters.");
+    if (password.length < 6 || password.length > 72) {
+      toast.error("Password must be between 6 and 72 characters.");
       return;
     }
     setPwSaving(true);
@@ -76,7 +88,7 @@ function SettingsPage() {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
       toast.success("Password updated");
-      e.currentTarget.reset();
+      form.reset();
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update password");
     } finally {
@@ -164,6 +176,8 @@ function SettingsPage() {
               placeholder="New password"
               required
               minLength={6}
+              maxLength={72}
+              autoComplete="new-password"
             />
             <Button
               type="submit"
@@ -180,7 +194,7 @@ function SettingsPage() {
             <Bell className="size-4" /> Notifications
           </div>
           <p className="mt-1 text-xs text-muted-foreground">
-            Choose which alerts you want to receive.
+            Save notification preferences on this browser. Delivery is not connected yet.
           </p>
           <div className="mt-6 grid gap-4 sm:grid-cols-3">
             {(
@@ -200,7 +214,11 @@ function SettingsPage() {
                 </div>
                 <Switch
                   checked={notif[k]}
-                  onCheckedChange={(v) => setNotif((n) => ({ ...n, [k]: v }))}
+                  onCheckedChange={(v) => {
+                    const next = { ...notif, [k]: v };
+                    setNotif(next);
+                    try { if (notifKey) localStorage.setItem(notifKey, JSON.stringify(next)); } catch { toast.error("Could not save preferences"); }
+                  }}
                 />
               </div>
             ))}
