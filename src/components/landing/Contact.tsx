@@ -13,7 +13,7 @@ export function Contact() {
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.15),transparent_60%)]" />
           <div className="relative">
             <h2 className="text-4xl font-extrabold tracking-tight text-white md:text-5xl">
-              Ready to ace your next interview?
+              Ready to take your interview preparation further?
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-lg text-white/85">
               Join thousands of engineers preparing smarter with AI. Sign up free and start
