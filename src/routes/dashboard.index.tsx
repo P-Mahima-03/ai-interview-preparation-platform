@@ -111,7 +111,7 @@ function DashboardHome() {
     <div>
       <PageHeader
         title={`Welcome back, ${firstName} 👋`}
-        description="Here's a snapshot of your interview prep journey."
+        description="Track your progress, build consistency, and get ready for your next interview."
         actions={
           <Link to="/dashboard/mock">
             <Button className="bg-brand-gradient text-white hover:opacity-95">
