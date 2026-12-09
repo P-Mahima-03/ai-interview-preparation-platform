@@ -26,7 +26,7 @@ export function StatCard({
     <div className="group relative overflow-hidden rounded-2xl border border-border bg-card p-5 transition-all hover:-translate-y-0.5 hover:shadow-elegant">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground leading-relaxed">
             {label}
           </p>
           <p className="mt-2 text-3xl font-bold tracking-tight">{value}</p>
