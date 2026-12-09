@@ -16,7 +16,7 @@ const faqs = [
   },
   {
     q: "How does the AI feedback work?",
-    a: "After each mock interview, the AI evaluates your responses across communication, technical depth, confidence, and problem solving, then generates specific strengths, weaknesses, and improvement suggestions.",
+    a: "After each mock interview, the AI reviews your responses for communication, technical knowledge, confidence, and problem-solving, then provides strengths and practical suggestions for improvement.",
   },
   {
     q: "Can I track my progress?",
