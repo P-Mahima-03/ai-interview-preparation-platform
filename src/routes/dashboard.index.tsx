@@ -220,7 +220,7 @@ function DashboardHome() {
             <div className="mt-5 rounded-xl border border-dashed border-border p-6 text-center">
               <Target className="mx-auto size-6 text-muted-foreground" />
               <p className="mt-2 text-sm font-medium">No mock interviews yet</p>
-              <p className="text-xs text-muted-foreground">Start your first one in seconds.</p>
+              <p className="text-xs text-muted-foreground">Begin with a practice interview and build your confidence.</p>
               <Link to="/dashboard/mock" className="mt-4 inline-block">
                 <Button size="sm" className="bg-brand-gradient text-white">
                   Start now
