@@ -193,7 +193,7 @@ function DashboardHome() {
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-border bg-card p-6">
           <h3 className="text-lg font-bold">Continue Learning</h3>
-          <p className="mt-1 text-xs text-muted-foreground">Pick up where you left off.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Resume your learning journey and keep building your interview skills.</p>
           {lastMock ? (
             <div className="mt-5 rounded-xl border border-border bg-secondary/50 p-4">
               <div className="flex items-start justify-between">
