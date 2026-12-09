@@ -5,7 +5,7 @@ const features = [
     icon: Brain,
     title: "AI-Powered Feedback",
     description:
-      "Get nuanced, line-by-line feedback on communication, technical depth, confidence, and problem solving after every mock interview.",
+      "Receive clear feedback on communication, technical knowledge, confidence, and problem-solving after each mock interview.",
   },
   {
     icon: Timer,
