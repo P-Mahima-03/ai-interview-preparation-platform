@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   PlayCircle,
   Printer,
@@ -15,6 +15,9 @@ import {
   Target,
   TrendingUp,
 } from "lucide-react";
+import { sampleQuestions } from "@/lib/interview-sampling";
+import { generateFeedback, type MockFeedback } from "@/lib/interview-feedback";
+import { csvCell } from "@/lib/interview-csv";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -49,6 +52,8 @@ const SECONDS_PER_QUESTION = 120;
 
 function MockInterviewPage() {
   const { user } = useAuth();
+  const qc = useQueryClient();
+  const finishing = useRef(false);
   const [stage, setStage] = useState<Stage>("setup");
   const [category, setCategory] = useState<string>("any");
   const [difficulty, setDifficulty] = useState<string>("any");
@@ -77,7 +82,7 @@ function MockInterviewPage() {
   const { data: categories } = useQuery({
     queryKey: ["categories"],
     queryFn: async () => {
-      const { data } = await supabase.from("interview_categories").select("id, name").order("name");
+      const { data } = await supabase.from("interview_categories").select("id, name, slug").order("name");
       return data ?? [];
     },
   });
@@ -91,6 +96,7 @@ function MockInterviewPage() {
         .select(
           "id, difficulty, question_count, completed_at, created_at, duration_minutes, score, feedback(communication_score, technical_score, confidence_score, problem_solving_score, summary)",
         )
+        .eq("user_id", user!.id)
         .eq("status", "completed")
         .order("completed_at", { ascending: false, nullsFirst: false })
         .limit(5);
@@ -112,6 +118,7 @@ function MockInterviewPage() {
         .select(
           "score, completed_at, feedback(technical_score, communication_score, confidence_score, problem_solving_score)",
         )
+        .eq("user_id", user!.id)
         .eq("status", "completed")
         .order("completed_at", { ascending: true, nullsFirst: false });
 
@@ -157,7 +164,7 @@ function MockInterviewPage() {
       "Feedback Summary",
     ];
 
-    const escapeCsv = (value: unknown) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+    const escapeCsv = csvCell;
 
     const rows = [...filteredInterviewHistory]
       .sort((a, b) => {
@@ -246,7 +253,7 @@ function MockInterviewPage() {
         }
       }
     } catch {
-      sessionStorage.removeItem(storageKey);
+      // Storage can be disabled by browser policy. Continue without restoration.
     }
 
     setProgressRestored(true);
@@ -254,7 +261,7 @@ function MockInterviewPage() {
 
   useEffect(() => {
     if (!progressRestored || stage !== "active" || !storageKey) return;
-    sessionStorage.setItem(
+    try { sessionStorage.setItem(
       storageKey,
       JSON.stringify({
         stage,
@@ -266,7 +273,7 @@ function MockInterviewPage() {
         category,
         difficulty,
       }),
-    );
+    ); } catch { /* storage unavailable */ }
   }, [
     progressRestored,
     stage,
@@ -311,7 +318,8 @@ function MockInterviewPage() {
     }
 
     // Shuffle and take TOTAL_QUESTIONS
-    const shuffled = [...data].sort(() => Math.random() - 0.5).slice(0, TOTAL_QUESTIONS);
+    const shuffled = sampleQuestions(data, TOTAL_QUESTIONS);
+    finishing.current = false;
 
     setQuestions(shuffled as Question[]);
     setAnswers(new Array(shuffled.length).fill(""));
@@ -328,10 +336,14 @@ function MockInterviewPage() {
       return;
     }
 
+    if (finishing.current) return;
+    finishing.current = true;
     const generated = generateFeedback(answers);
     setFeedback(generated);
     setStage("result");
-    if (storageKey) sessionStorage.removeItem(storageKey);
+    if (storageKey) {
+      try { sessionStorage.removeItem(storageKey); } catch { /* storage unavailable */ }
+    }
 
     // Persist mock + feedback (RLS-friendly: user inserts own rows)
     try {
@@ -339,6 +351,7 @@ function MockInterviewPage() {
         .from("mock_interviews")
         .insert({
           user_id: user.id,
+          category_id: category === "any" ? null : category,
           difficulty: difficulty === "any" ? "medium" : (difficulty as Question["difficulty"]),
           question_count: questions.length,
           duration_minutes: Math.max(1, Math.round(elapsed / 60)),
@@ -351,7 +364,7 @@ function MockInterviewPage() {
 
       if (mockErr) throw mockErr;
 
-      await supabase.from("feedback").insert({
+      const { error: feedbackError } = await supabase.from("feedback").insert({
         user_id: user.id,
         mock_interview_id: mock.id,
         communication_score: generated.communication,
@@ -364,11 +377,16 @@ function MockInterviewPage() {
         suggestions: generated.suggestions,
         summary: generated.summary,
       });
+      if (feedbackError) throw feedbackError;
+      void qc.invalidateQueries({ queryKey: ["mock-interview-history", user.id] });
+      void qc.invalidateQueries({ queryKey: ["mock-interview-analytics", user.id] });
+      void qc.invalidateQueries({ queryKey: ["last-mock", user.id] });
+      void qc.invalidateQueries({ queryKey: ["weekly-activity", user.id] });
     } catch (e) {
       console.error(e);
-      // Result still shown to the user even if persistence fails.
+      toast.error("Your result is visible, but saving the full interview failed.");
     }
-  }, [user, questions, answers, difficulty, elapsed, storageKey]);
+  }, [user, questions, answers, difficulty, category, elapsed, storageKey, qc]);
 
   useEffect(() => {
     if (stage !== "active" || questionElapsed < SECONDS_PER_QUESTION) return;
@@ -381,6 +399,7 @@ function MockInterviewPage() {
   }, [stage, questionElapsed, idx, questions.length, endInterview]);
 
   function resetAll() {
+    finishing.current = false;
     setStage("setup");
     setQuestions([]);
     setAnswers([]);
@@ -389,7 +408,7 @@ function MockInterviewPage() {
     setQuestionElapsed(0);
     setFeedback(null);
     setMarkedForReview([]);
-    if (storageKey) sessionStorage.removeItem(storageKey);
+    if (storageKey) { try { sessionStorage.removeItem(storageKey); } catch { /* storage unavailable */ } }
   }
 
   const completedScores = interviewAnalytics
@@ -426,7 +445,7 @@ function MockInterviewPage() {
     <div>
       <PageHeader
         title="Mock Interview"
-        description="Simulate a real interview with random questions, a live timer, and instant AI feedback."
+        description="Simulate a real interview with random questions, a live timer, and instant practice feedback."
         crumbs={[{ label: "Mock Interview" }]}
       />
 
@@ -1603,9 +1622,10 @@ function ResultView({
         <div className="relative grid items-center gap-6 md:grid-cols-3">
           <div className="md:col-span-2">
             <p className="text-xs font-bold uppercase tracking-widest text-white/80">
-              AI Feedback Summary
+              Practice Feedback Summary
             </p>
-            <h2 className="mt-2 text-3xl font-extrabold md:text-4xl">{feedback.summary}</h2>
+            <p className="text-xs text-muted-foreground">Estimated from response length and completion; not an AI or technical correctness assessment.</p>
+          <h2 className="mt-2 text-3xl font-extrabold md:text-4xl">{feedback.summary}</h2>
             <p className="mt-3 text-sm text-white/85">
               Completed in {Math.round(elapsedSec / 60)} minutes
             </p>
@@ -1776,76 +1796,4 @@ function formatTime(sec: number) {
     .padStart(2, "0");
   const s = (sec % 60).toString().padStart(2, "0");
   return `${m}:${s}`;
-}
-
-type MockFeedback = {
-  communication: number;
-  technical: number;
-  confidence: number;
-  problemSolving: number;
-  overall: number;
-  strengths: string[];
-  weaknesses: string[];
-  suggestions: string[];
-  summary: string;
-};
-
-/**
- * Generate deterministic-but-realistic feedback based on the user's answers.
- * In production this would call an LLM via an edge function.
- */
-function generateFeedback(answers: string[]): MockFeedback {
-  const lengths = answers.map((a) => a.trim().length);
-  const totalChars = lengths.reduce((a, b) => a + b, 0);
-  const avgLen = totalChars / Math.max(1, answers.length);
-  const filledRatio = lengths.filter((l) => l > 30).length / Math.max(1, answers.length);
-
-  const technical = clamp(60 + Math.round(avgLen / 12) + Math.round(filledRatio * 15));
-  const communication = clamp(58 + Math.round(avgLen / 18) + Math.round(filledRatio * 20));
-  const confidence = clamp(55 + Math.round(filledRatio * 30));
-  const problemSolving = clamp(60 + Math.round(avgLen / 14) + Math.round(filledRatio * 18));
-  const overall = Math.round((technical + communication + confidence + problemSolving) / 4);
-
-  const summary =
-    overall >= 85
-      ? "Excellent — you're interview ready."
-      : overall >= 70
-        ? "Solid performance with room to sharpen."
-        : overall >= 55
-          ? "Promising — keep iterating on depth."
-          : "Strong foundation needed before next round.";
-
-  return {
-    communication,
-    technical,
-    confidence,
-    problemSolving,
-    overall,
-    summary,
-    strengths: [
-      avgLen > 200 ? "Detailed and well-structured explanations" : "Clear, concise responses",
-      filledRatio > 0.7
-        ? "Strong engagement across every question"
-        : "Confident handling of familiar topics",
-      "Logical step-by-step reasoning",
-    ],
-    weaknesses: [
-      avgLen < 120
-        ? "Answers could include more depth and tradeoffs"
-        : "Some answers ran long without a clear summary",
-      "Limited use of concrete examples or real-world scenarios",
-      filledRatio < 0.7
-        ? "A few questions were skipped or under-developed"
-        : "Edge cases occasionally missed",
-    ],
-    suggestions: [
-      "Practice the STAR method for behavioral answers",
-      "Verbalize time and space complexity for every coding solution",
-      "Rehearse with a 30-second elevator summary before diving in",
-    ],
-  };
-}
-
-function clamp(n: number) {
-  return Math.max(40, Math.min(99, n));
 }
