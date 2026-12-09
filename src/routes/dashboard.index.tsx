@@ -185,7 +185,7 @@ function DashboardHome() {
               </Link>
             </>
           ) : (
-            <p className="mt-4 text-sm text-muted-foreground">No challenge today.</p>
+            <p className="mt-4 text-sm text-muted-foreground">Your next daily challenge will be available soon.</p>
           )}
         </div>
       </div>
