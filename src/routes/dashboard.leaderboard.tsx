@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { Trophy, Crown, Medal } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { RankingExplorer } from "@/components/dashboard/RankingExplorer";
+import { rankLearners } from "@/lib/leaderboard-rank";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -22,7 +24,7 @@ function LeaderboardPage() {
       return data ?? [];
     },
   });
-  const merged = profiles.map((p, i) => ({ name: p.full_name || "Learner", xp: p.xp, streak: p.daily_streak, isMe: p.id === user?.id, rank: i + 1 }));
+  const merged = rankLearners(profiles, user?.id);
   const top = merged.slice(0, 3);
   const rest = merged.slice(3);
 
@@ -35,6 +37,7 @@ function LeaderboardPage() {
       />
 
       {isError && <p role="alert">Could not load rankings.</p>}
+      {!isLoading && !isError && <RankingExplorer rows={merged} />}
       <Tabs defaultValue="global">
         <TabsList>
           <TabsTrigger value="global">Global</TabsTrigger>
@@ -57,7 +60,7 @@ function LeaderboardPage() {
               <tbody>
                 {rest.map((r) => (
                   <tr
-                    key={`${r.name}-${r.rank}`}
+                    key={r.id}
                     className={`border-t border-border ${r.isMe ? "bg-primary/5" : ""}`}
                   >
                     <td className="px-5 py-3 font-mono font-bold">#{r.rank}</td>
@@ -102,7 +105,7 @@ function LeaderboardPage() {
   );
 }
 
-function PodiumRow({ top }: { top: { name: string; xp: number; rank: number; isMe?: boolean }[] }) {
+function PodiumRow({ top }: { top: { id: string; name: string; xp: number; rank: number; isMe?: boolean }[] }) {
   const icons = [Crown, Medal, Trophy];
   return (
     <div className="grid gap-4 sm:grid-cols-3">
@@ -115,7 +118,7 @@ function PodiumRow({ top }: { top: { name: string; xp: number; rank: number; isM
         ];
         return (
           <div
-            key={r.name + r.rank}
+            key={r.id}
             className={`rounded-2xl border bg-gradient-to-b ${tones[i]} p-6 text-center`}
           >
             <Icon className="mx-auto size-7 text-warning" />
