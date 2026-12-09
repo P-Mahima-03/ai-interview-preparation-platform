@@ -61,6 +61,7 @@ const RECENTLY_VIEWED_STORAGE_KEY = "recentlyViewedQuestionIds";
 function QuestionsPage() {
   const { user } = useAuth();
   const qc = useQueryClient();
+  const historyKey = user ? `${RECENTLY_VIEWED_STORAGE_KEY}:${user.id}` : null;
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string>("all");
   const [difficulty, setDifficulty] = useState<string>("all");
@@ -70,13 +71,13 @@ function QuestionsPage() {
   const [active, setActive] = useState<Question | null>(null);
   const [note, setNote] = useState("");
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
-  const [recentHistoryLoaded, setRecentHistoryLoaded] = useState(false);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
+    if (!historyKey || typeof window === "undefined") return;
+    setRecentlyViewedIds([]);
 
     try {
-      const storedIds = window.localStorage.getItem(RECENTLY_VIEWED_STORAGE_KEY);
+      const storedIds = window.localStorage.getItem(historyKey);
       if (storedIds) {
         const parsed: unknown = JSON.parse(storedIds);
         if (Array.isArray(parsed)) {
@@ -94,21 +95,7 @@ function QuestionsPage() {
       console.warn("Unable to load recently viewed question history.", error);
     }
 
-    setRecentHistoryLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    if (!recentHistoryLoaded || typeof window === "undefined") return;
-
-    try {
-      window.localStorage.setItem(
-        RECENTLY_VIEWED_STORAGE_KEY,
-        JSON.stringify(recentlyViewedIds),
-      );
-    } catch (error) {
-      console.warn("Unable to save recently viewed question history.", error);
-    }
-  }, [recentHistoryLoaded, recentlyViewedIds]);
+  }, [historyKey]);
 
   const { data: categories } = useQuery({
     queryKey: ["categories"],
@@ -191,7 +178,7 @@ function QuestionsPage() {
       if (difficulty !== "all" && q.difficulty !== difficulty) return false;
       if (showBookmarkedOnly && !bookmarks?.has(q.id)) return false;
       if (search) {
-        const s = search.toLowerCase();
+        const s = search.trim().toLowerCase();
         if (!q.title.toLowerCase().includes(s) && !q.question.toLowerCase().includes(s))
           return false;
       }
@@ -235,11 +222,10 @@ function QuestionsPage() {
   async function toggleBookmark(q: Question) {
     if (!user) return;
     const isBookmarked = bookmarks?.has(q.id);
-    if (isBookmarked) {
-      await supabase.from("bookmarks").delete().eq("user_id", user.id).eq("question_id", q.id);
-    } else {
-      await supabase.from("bookmarks").insert({ user_id: user.id, question_id: q.id });
-    }
+    const { error } = isBookmarked
+      ? await supabase.from("bookmarks").delete().eq("user_id", user.id).eq("question_id", q.id)
+      : await supabase.from("bookmarks").upsert({ user_id: user.id, question_id: q.id }, { onConflict: "user_id,question_id", ignoreDuplicates: true });
+    if (error) { toast.error(error.message); return; }
     qc.invalidateQueries({ queryKey: ["bookmarks", user.id] });
   }
 
@@ -247,7 +233,7 @@ function QuestionsPage() {
     if (!user) return;
     const existing = progress?.get(q.id);
     const completed = !existing?.completed;
-    await supabase.from("progress").upsert(
+    const { error } = await supabase.from("progress").upsert(
       {
         user_id: user.id,
         question_id: q.id,
@@ -257,6 +243,8 @@ function QuestionsPage() {
       },
       { onConflict: "user_id,question_id" },
     );
+    if (error) { toast.error(error.message); return; }
+    qc.invalidateQueries({ queryKey: ["weekly-activity", user.id] });
     qc.invalidateQueries({ queryKey: ["progress", user.id] });
     qc.invalidateQueries({ queryKey: ["progress-count", user.id] });
     toast.success(completed ? "Marked completed" : "Marked incomplete");
@@ -265,23 +253,26 @@ function QuestionsPage() {
   async function saveNote() {
     if (!user || !active) return;
     const existing = progress?.get(active.id);
-    await supabase.from("progress").upsert(
+    const { error } = await supabase.from("progress").upsert(
       {
         user_id: user.id,
         question_id: active.id,
         completed: existing?.completed ?? false,
-        notes: note,
+        notes: note.trim(),
       },
       { onConflict: "user_id,question_id" },
     );
     qc.invalidateQueries({ queryKey: ["progress", user.id] });
+    if (error) { toast.error(error.message); return; }
     toast.success("Notes saved");
   }
 
   function openQuestion(q: Question) {
     setActive(q);
     setNote(progress?.get(q.id)?.notes ?? "");
-    setRecentlyViewedIds((ids) => [q.id, ...ids.filter((id) => id !== q.id)].slice(0, 5));
+    const next = [q.id, ...recentlyViewedIds.filter((id) => id !== q.id)].slice(0, 5);
+    setRecentlyViewedIds(next);
+    try { if (historyKey) localStorage.setItem(historyKey, JSON.stringify(next)); } catch { /* storage unavailable */ }
   }
 
   return (
