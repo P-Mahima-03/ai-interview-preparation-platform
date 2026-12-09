@@ -21,6 +21,7 @@ import { csvCell } from "@/lib/interview-csv";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { AnswerWorkshop } from "@/components/dashboard/AnswerWorkshop";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -87,7 +88,7 @@ function MockInterviewPage() {
     },
   });
 
-  const { data: interviewHistory = [], isLoading: historyLoading } = useQuery({
+  const { data: interviewHistory = [], isLoading: historyLoading, isError: historyError, refetch: retryHistory } = useQuery({
     queryKey: ["mock-interview-history", user?.id],
     enabled: Boolean(user),
     queryFn: async () => {
@@ -449,6 +450,8 @@ function MockInterviewPage() {
         crumbs={[{ label: "Mock Interview" }]}
       />
 
+      {stage === "setup" && <AnswerWorkshop />}
+      {historyError && <p role="alert" className="mb-3 text-destructive">Interview history could not load. <Button variant="outline" onClick={() => void retryHistory()}>Retry</Button></p>}
       <section className="mb-6 space-y-4 rounded-2xl border border-border bg-card p-5">
         <div className="flex items-center gap-2">
           <TrendingUp className="h-5 w-5 text-primary" />
