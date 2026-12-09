@@ -34,12 +34,13 @@ function ResetPassword() {
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (!ready || loading) return;
     const fd = new FormData(e.currentTarget);
     const password = String(fd.get("password") ?? "");
     try {
       passwordSchema.parse(password);
     } catch {
-      toast.error("Password must be at least 6 and 72 characters.");
+      toast.error("Password must be between 6 and 72 characters.");
       return;
     }
     setLoading(true);
@@ -78,6 +79,8 @@ function ResetPassword() {
                 placeholder="At least 6 characters"
                 required
                 minLength={6}
+                maxLength={72}
+                autoComplete="new-password"
                 disabled={!ready}
               />
             </div>
