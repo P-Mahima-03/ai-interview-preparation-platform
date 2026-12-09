@@ -6,6 +6,7 @@ import { Loader2, Moon, Sun, Save, Lock, Bell } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
+import { LocalDataPanel } from "@/components/dashboard/LocalDataPanel";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,7 +27,8 @@ function SettingsPage() {
     queryKey: ["profile", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data } = await supabase.from("profiles").select("*").eq("id", user!.id).maybeSingle();
+      const { data, error } = await supabase.from("profiles").select("*").eq("id", user!.id).maybeSingle();
+      if (error) throw error;
       return data;
     },
   });
@@ -104,6 +106,7 @@ function SettingsPage() {
         crumbs={[{ label: "Settings" }]}
       />
 
+      {user && <LocalDataPanel key={user.id} userId={user.id} />}
       <div className="grid gap-6 lg:grid-cols-3">
         <form
           onSubmit={saveProfile}
