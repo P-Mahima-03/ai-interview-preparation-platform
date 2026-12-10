@@ -5,17 +5,34 @@ export function readPlan(raw: string | null): PracticePlan {
   const fallback = { target: 5, tasks: [] };
   try {
     const value = JSON.parse(raw ?? "null");
-    if (!value || !Number.isInteger(value.target) || value.target < 1 || value.target > 50 || !Array.isArray(value.tasks)) return fallback;
+    if (
+      !value ||
+      !Number.isInteger(value.target) ||
+      value.target < 1 ||
+      value.target > 50 ||
+      !Array.isArray(value.tasks)
+    )
+      return fallback;
     const seen = new Set<string>();
     const tasks: PracticeTask[] = [];
     for (const task of value.tasks) {
-      if (!task || typeof task.id !== "string" || seen.has(task.id) || typeof task.title !== "string" || !task.title.trim() || typeof task.done !== "boolean") continue;
+      if (
+        !task ||
+        typeof task.id !== "string" ||
+        seen.has(task.id) ||
+        typeof task.title !== "string" ||
+        !task.title.trim() ||
+        typeof task.done !== "boolean"
+      )
+        continue;
       seen.add(task.id);
       tasks.push({ id: task.id, title: task.title.trim().slice(0, 120), done: task.done });
       if (tasks.length === 30) break;
     }
     return { target: value.target, tasks };
-  } catch { return fallback; }
+  } catch {
+    return fallback;
+  }
 }
 
 export function addTask(plan: PracticePlan, title: string, id: string): PracticePlan {

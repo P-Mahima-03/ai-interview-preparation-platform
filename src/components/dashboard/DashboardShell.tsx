@@ -51,7 +51,10 @@ function Sidebar({ mobileOpen, onClose }: { mobileOpen: boolean; onClose: () => 
 
   async function signOut() {
     const { error } = await supabase.auth.signOut();
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success("Signed out");
     navigate({ to: "/" });
   }

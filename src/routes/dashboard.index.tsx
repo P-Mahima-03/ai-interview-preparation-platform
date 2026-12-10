@@ -67,7 +67,8 @@ function DashboardHome() {
       const { data } = await supabase
         .from("questions")
         .select("id, title, question, difficulty, category_id, interview_categories(name, slug)")
-        .order("id").limit(50);
+        .order("id")
+        .limit(50);
       if (!data || data.length === 0) return null;
       const seed = new Date().toISOString().slice(0, 10);
       const idx = Array.from(seed).reduce((a, c) => a + c.charCodeAt(0), 0) % data.length;
@@ -90,7 +91,11 @@ function DashboardHome() {
     },
   });
 
-  const { data: activity, isError: activityError, isLoading: activityLoading } = useQuery({
+  const {
+    data: activity,
+    isError: activityError,
+    isLoading: activityLoading,
+  } = useQuery({
     queryKey: ["weekly-activity", user?.id],
     enabled: !!user,
     queryFn: async () => {
@@ -98,8 +103,18 @@ function DashboardHome() {
       since.setDate(since.getDate() - 6);
       since.setHours(0, 0, 0, 0);
       const [progress, mocks] = await Promise.all([
-        supabase.from("progress").select("completed_at").eq("user_id", user!.id).eq("completed", true).gte("completed_at", since.toISOString()),
-        supabase.from("mock_interviews").select("completed_at, duration_minutes").eq("user_id", user!.id).eq("status", "completed").gte("completed_at", since.toISOString()),
+        supabase
+          .from("progress")
+          .select("completed_at")
+          .eq("user_id", user!.id)
+          .eq("completed", true)
+          .gte("completed_at", since.toISOString()),
+        supabase
+          .from("mock_interviews")
+          .select("completed_at, duration_minutes")
+          .eq("user_id", user!.id)
+          .eq("status", "completed")
+          .gte("completed_at", since.toISOString()),
       ]);
       if (progress.error) throw progress.error;
       if (mocks.error) throw mocks.error;
@@ -139,18 +154,38 @@ function DashboardHome() {
         <StatCard label="Study Time" value={`${profile?.total_study_minutes ?? 0}m`} icon={Timer} />
       </div>
 
-      {user && <PracticePlanner key={user.id} userId={user.id} weeklyCompleted={activity ? activity.reduce((sum, day) => sum + day.questions, 0) : null} />}
-      {user && activity && <ActivityGoals key={user.id} userId={user.id} days={activity.map(day => ({ questions: day.questions, minutes: day.minutes }))} />}
+      {user && (
+        <PracticePlanner
+          key={user.id}
+          userId={user.id}
+          weeklyCompleted={activity ? activity.reduce((sum, day) => sum + day.questions, 0) : null}
+        />
+      )}
+      {user && activity && (
+        <ActivityGoals
+          key={user.id}
+          userId={user.id}
+          days={activity.map((day) => ({ questions: day.questions, minutes: day.minutes }))}
+        />
+      )}
       <div className="mt-8 grid gap-6 lg:grid-cols-3">
         <div className="rounded-2xl border border-border bg-card p-6 lg:col-span-2">
           <div className="mb-4 flex items-end justify-between">
             <div>
               <h3 className="text-lg font-bold">Weekly Activity</h3>
-              <p className="text-xs text-muted-foreground">Questions completed and mock interview minutes</p>
+              <p className="text-xs text-muted-foreground">
+                Questions completed and mock interview minutes
+              </p>
             </div>
             <span className="text-xs text-muted-foreground">Last 7 days</span>
           </div>
-          {activityLoading ? <Skeleton className="h-64 w-full" /> : activityError ? <p role="alert">Could not load activity.</p> : <WeeklyChart data={activity ?? []} />}
+          {activityLoading ? (
+            <Skeleton className="h-64 w-full" />
+          ) : activityError ? (
+            <p role="alert">Could not load activity.</p>
+          ) : (
+            <WeeklyChart data={activity ?? []} />
+          )}
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-6">
@@ -185,7 +220,9 @@ function DashboardHome() {
               </Link>
             </>
           ) : (
-            <p className="mt-4 text-sm text-muted-foreground">Your next daily challenge will be available soon.</p>
+            <p className="mt-4 text-sm text-muted-foreground">
+              Your next daily challenge will be available soon.
+            </p>
           )}
         </div>
       </div>
@@ -193,7 +230,9 @@ function DashboardHome() {
       <div className="mt-8 grid gap-6 lg:grid-cols-2">
         <div className="rounded-2xl border border-border bg-card p-6">
           <h3 className="text-lg font-bold">Continue Learning</h3>
-          <p className="mt-1 text-xs text-muted-foreground">Resume your learning journey and keep building your interview skills.</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Resume your learning journey and keep building your interview skills.
+          </p>
           {lastMock ? (
             <div className="mt-5 rounded-xl border border-border bg-secondary/50 p-4">
               <div className="flex items-start justify-between">
@@ -220,7 +259,9 @@ function DashboardHome() {
             <div className="mt-5 rounded-xl border border-dashed border-border p-6 text-center">
               <Target className="mx-auto size-6 text-muted-foreground" />
               <p className="mt-2 text-sm font-medium">No mock interviews yet</p>
-              <p className="text-xs text-muted-foreground">Begin with a practice interview and build your confidence.</p>
+              <p className="text-xs text-muted-foreground">
+                Begin with a practice interview and build your confidence.
+              </p>
               <Link to="/dashboard/mock" className="mt-4 inline-block">
                 <Button size="sm" className="bg-brand-gradient text-white">
                   Start now
@@ -232,9 +273,18 @@ function DashboardHome() {
 
         <div className="rounded-2xl border border-border bg-card p-6">
           <h3 className="text-lg font-bold">Recent Activity</h3>
-          <p className="mt-1 text-xs text-muted-foreground">Stay updated on your latest interview practice and progress.</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Stay updated on your latest interview practice and progress.
+          </p>
           <ul className="mt-5 space-y-3">
-            {lastMock ? <li className="text-sm">Latest interview: {lastMock.status} · {new Date(lastMock.started_at).toLocaleDateString()}</li> : <li className="text-sm text-muted-foreground">No interview activity yet.</li>}
+            {lastMock ? (
+              <li className="text-sm">
+                Latest interview: {lastMock.status} ·{" "}
+                {new Date(lastMock.started_at).toLocaleDateString()}
+              </li>
+            ) : (
+              <li className="text-sm text-muted-foreground">No interview activity yet.</li>
+            )}
           </ul>
         </div>
       </div>

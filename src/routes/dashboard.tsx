@@ -16,7 +16,12 @@ export const Route = createFileRoute("/dashboard")({
 
 function DashboardLayout() {
   const { user, loading } = useAuth();
-  if (loading || !user) return <div role="status" className="p-8 text-center">{loading ? "Checking session…" : "Please sign in to continue."}</div>;
+  if (loading || !user)
+    return (
+      <div role="status" className="p-8 text-center">
+        {loading ? "Checking session…" : "Please sign in to continue."}
+      </div>
+    );
   return (
     <DashboardShell>
       <Outlet />

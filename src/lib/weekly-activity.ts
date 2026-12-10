@@ -5,7 +5,11 @@ export function weeklyActivity(completions: Completion[], sessions: Session[], n
   for (let offset = 6; offset >= 0; offset--) {
     const date = new Date(now);
     date.setDate(date.getDate() - offset);
-    days.set(date.toDateString(), { day: date.toLocaleDateString("en", { weekday: "short" }), questions: 0, minutes: 0 });
+    days.set(date.toDateString(), {
+      day: date.toLocaleDateString("en", { weekday: "short" }),
+      questions: 0,
+      minutes: 0,
+    });
   }
   for (const entry of completions) {
     const day = entry.completed_at && days.get(new Date(entry.completed_at).toDateString());

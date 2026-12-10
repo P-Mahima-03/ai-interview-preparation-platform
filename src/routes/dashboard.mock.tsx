@@ -83,12 +83,20 @@ function MockInterviewPage() {
   const { data: categories } = useQuery({
     queryKey: ["categories"],
     queryFn: async () => {
-      const { data } = await supabase.from("interview_categories").select("id, name, slug").order("name");
+      const { data } = await supabase
+        .from("interview_categories")
+        .select("id, name, slug")
+        .order("name");
       return data ?? [];
     },
   });
 
-  const { data: interviewHistory = [], isLoading: historyLoading, isError: historyError, refetch: retryHistory } = useQuery({
+  const {
+    data: interviewHistory = [],
+    isLoading: historyLoading,
+    isError: historyError,
+    refetch: retryHistory,
+  } = useQuery({
     queryKey: ["mock-interview-history", user?.id],
     enabled: Boolean(user),
     queryFn: async () => {
@@ -262,19 +270,23 @@ function MockInterviewPage() {
 
   useEffect(() => {
     if (!progressRestored || stage !== "active" || !storageKey) return;
-    try { sessionStorage.setItem(
-      storageKey,
-      JSON.stringify({
-        stage,
-        questions,
-        answers,
-        idx,
-        elapsed,
-        questionElapsed,
-        category,
-        difficulty,
-      }),
-    ); } catch { /* storage unavailable */ }
+    try {
+      sessionStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          stage,
+          questions,
+          answers,
+          idx,
+          elapsed,
+          questionElapsed,
+          category,
+          difficulty,
+        }),
+      );
+    } catch {
+      /* storage unavailable */
+    }
   }, [
     progressRestored,
     stage,
@@ -343,7 +355,11 @@ function MockInterviewPage() {
     setFeedback(generated);
     setStage("result");
     if (storageKey) {
-      try { sessionStorage.removeItem(storageKey); } catch { /* storage unavailable */ }
+      try {
+        sessionStorage.removeItem(storageKey);
+      } catch {
+        /* storage unavailable */
+      }
     }
 
     // Persist mock + feedback (RLS-friendly: user inserts own rows)
@@ -409,7 +425,13 @@ function MockInterviewPage() {
     setQuestionElapsed(0);
     setFeedback(null);
     setMarkedForReview([]);
-    if (storageKey) { try { sessionStorage.removeItem(storageKey); } catch { /* storage unavailable */ } }
+    if (storageKey) {
+      try {
+        sessionStorage.removeItem(storageKey);
+      } catch {
+        /* storage unavailable */
+      }
+    }
   }
 
   const completedScores = interviewAnalytics
@@ -451,7 +473,14 @@ function MockInterviewPage() {
       />
 
       {stage === "setup" && <AnswerWorkshop />}
-      {historyError && <p role="alert" className="mb-3 text-destructive">Interview history could not load. <Button variant="outline" onClick={() => void retryHistory()}>Retry</Button></p>}
+      {historyError && (
+        <p role="alert" className="mb-3 text-destructive">
+          Interview history could not load.{" "}
+          <Button variant="outline" onClick={() => void retryHistory()}>
+            Retry
+          </Button>
+        </p>
+      )}
       <section className="mb-6 space-y-4 rounded-2xl border border-border bg-card p-5">
         <div className="flex items-center gap-2">
           <TrendingUp className="h-5 w-5 text-primary" />
@@ -1627,8 +1656,11 @@ function ResultView({
             <p className="text-xs font-bold uppercase tracking-widest text-white/80">
               Practice Feedback Summary
             </p>
-            <p className="text-xs text-muted-foreground">Estimated from response length and completion; not an AI or technical correctness assessment.</p>
-          <h2 className="mt-2 text-3xl font-extrabold md:text-4xl">{feedback.summary}</h2>
+            <p className="text-xs text-muted-foreground">
+              Estimated from response length and completion; not an AI or technical correctness
+              assessment.
+            </p>
+            <h2 className="mt-2 text-3xl font-extrabold md:text-4xl">{feedback.summary}</h2>
             <p className="mt-3 text-sm text-white/85">
               Completed in {Math.round(elapsedSec / 60)} minutes
             </p>

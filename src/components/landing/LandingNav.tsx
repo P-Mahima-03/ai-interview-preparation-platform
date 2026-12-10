@@ -40,11 +40,7 @@ export function LandingNav() {
             aria-label="Toggle theme"
             className="grid size-9 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
           >
-            {theme === "dark" ? (
-              <Sun className="size-4" />
-            ) : (
-              <Moon className="size-4" />
-            )}
+            {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
           </button>
 
           <Link to="/auth" className="hidden sm:inline-flex">
