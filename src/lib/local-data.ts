@@ -4,6 +4,7 @@ export const localDataTypes = [
   { label: "Practice plan", prefix: "intervize-practice-plan" },
   { label: "Notification preferences", prefix: "intervize-notifications" },
   { label: "Spaced reviews", prefix: "intervize-reviews" },
+  { label: "Interview readiness", prefix: "intervize-readiness" },
   { label: "Activity goals", prefix: "intervize-activity-goals" },
 ] as const;
 export type LocalEntry = { label: string; key: string; bytes: number; present: boolean };
