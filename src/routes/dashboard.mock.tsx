@@ -844,6 +844,82 @@ function MockInterviewPage() {
           </div>
         )}
 
+        {!historyLoading && interviewHistory.length > 0 && (
+          <div className="rounded-xl border border-border p-4">
+            <h3 className="mb-3 font-semibold">Recent Interview Comparison</h3>
+            {(() => {
+              const sessions = [...interviewHistory].sort(
+                (a, b) =>
+                  new Date(b.completed_at ?? b.created_at).getTime() -
+                  new Date(a.completed_at ?? a.created_at).getTime(),
+              );
+              const latest = sessions[0];
+              const previous = sessions[1];
+
+              if (!previous) {
+                return (
+                  <p className="text-sm text-muted-foreground">
+                    Complete one more interview to compare your sessions.
+                  </p>
+                );
+              }
+
+              const formatDate = (value: string | null) =>
+                value ? new Date(value).toLocaleDateString() : "—";
+
+              const metrics = [
+                {
+                  label: "Score",
+                  latest: latest.score == null ? "—" : `${latest.score}/100`,
+                  previous: previous.score == null ? "—" : `${previous.score}/100`,
+                },
+                {
+                  label: "Duration",
+                  latest: latest.duration_minutes == null ? "—" : `${latest.duration_minutes} min`,
+                  previous:
+                    previous.duration_minutes == null ? "—" : `${previous.duration_minutes} min`,
+                },
+                {
+                  label: "Difficulty",
+                  latest: latest.difficulty ?? "—",
+                  previous: previous.difficulty ?? "—",
+                },
+                {
+                  label: "Questions",
+                  latest: String(latest.question_count ?? "—"),
+                  previous: String(previous.question_count ?? "—"),
+                },
+                {
+                  label: "Completed",
+                  latest: formatDate(latest.completed_at ?? latest.created_at),
+                  previous: formatDate(previous.completed_at ?? previous.created_at),
+                },
+              ];
+
+              return (
+                <div className="overflow-x-auto">
+                  <div className="grid min-w-[320px] grid-cols-3 gap-3 border-b border-border pb-2 text-xs text-muted-foreground">
+                    <span>Metric</span>
+                    <span>Latest</span>
+                    <span>Previous</span>
+                  </div>
+                  <div className="divide-y divide-border">
+                    {metrics.map((metric) => (
+                      <div
+                        key={metric.label}
+                        className="grid min-w-[320px] grid-cols-3 gap-3 py-3 text-sm"
+                      >
+                        <span className="font-medium text-muted-foreground">{metric.label}</span>
+                        <span className="font-semibold">{metric.latest}</span>
+                        <span className="text-muted-foreground">{metric.previous}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })()}
+          </div>
+        )}
         {!historyLoading && filteredInterviewHistory.length > 0 && (
           <div className="rounded-xl border border-border p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1375,7 +1451,7 @@ function SetupView({
       </div>
       <h2 className="mt-6 text-center text-2xl font-bold">Configure your session</h2>
       <p className="mt-2 text-center text-sm text-muted-foreground">
-        We'll serve {TOTAL_QUESTIONS} random questions. Take your time — there's no penalty.
+        We'll serve {TOTAL_QUESTIONS} random questions. Take your time â€” there's no penalty.
       </p>
       <div className="mx-auto mt-8 grid max-w-xl gap-4 sm:grid-cols-2">
         <div>
@@ -1481,7 +1557,7 @@ function ActiveView({
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-sm font-semibold">Question Navigator</h3>
           <span className="text-xs text-muted-foreground">
-            {answered.filter(Boolean).length} answered · {markedForReview.length} marked
+            {answered.filter(Boolean).length} answered Â· {markedForReview.length} marked
           </span>
         </div>
         <div className="grid grid-cols-5 gap-2">
@@ -1503,7 +1579,7 @@ function ActiveView({
               }`}
             >
               {questionIndex + 1}
-              {markedForReview.includes(questionIndex) ? " ★" : ""}
+              {markedForReview.includes(questionIndex) ? " â˜…" : ""}
             </button>
           ))}
         </div>
@@ -1536,7 +1612,7 @@ function ActiveView({
               variant={markedForReview.includes(idx) ? "secondary" : "outline"}
               onClick={() => onToggleReview(idx)}
             >
-              {markedForReview.includes(idx) ? "★ Marked for Review" : "☆ Mark for Review"}
+              {markedForReview.includes(idx) ? "â˜… Marked for Review" : "â˜† Mark for Review"}
             </Button>
           </div>
           <label
@@ -1549,7 +1625,7 @@ function ActiveView({
             id="mock-answer"
             value={answer}
             onChange={(e) => onAnswer(e.target.value)}
-            placeholder="Explain your approach. Pretend you're talking to your interviewer…"
+            placeholder="Explain your approach. Pretend you're talking to your interviewerâ€¦"
             className="min-h-[200px]"
           />
         </div>
@@ -1751,7 +1827,7 @@ function ResultView({
                   <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
                     Question {index + 1}
                     {markedForReview.includes(index) && (
-                      <span className="ml-2 text-yellow-600">★ Review</span>
+                      <span className="ml-2 text-yellow-600">â˜… Review</span>
                     )}
                   </span>
                   <span
