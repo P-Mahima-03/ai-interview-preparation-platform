@@ -1,3 +1,4 @@
+import { StudyBudgetPanel } from "@/components/dashboard/StudyBudgetPanel";
 import { PracticePacePanel } from "@/components/dashboard/PracticePacePanel";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -164,6 +165,7 @@ function DashboardHome() {
           weeklyCompleted={activity ? activity.reduce((sum, day) => sum + day.questions, 0) : null}
         />
       )}
+      <StudyBudgetPanel />
       {activity && <PracticePacePanel days={activity} />}
       {activity && <ActivityInsights days={activity} />}
       {user && activity && (
