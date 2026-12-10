@@ -22,6 +22,7 @@ import { formatInterviewTime } from "@/lib/mock-interview-utils";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { RehearsalPanel } from "@/components/dashboard/RehearsalPanel";
 import { AnswerWorkshop } from "@/components/dashboard/AnswerWorkshop";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -473,6 +474,7 @@ function MockInterviewPage() {
         crumbs={[{ label: "Mock Interview" }]}
       />
 
+      {stage === "setup" && <RehearsalPanel />}
       {stage === "setup" && <AnswerWorkshop />}
       {historyError && (
         <p role="alert" className="mb-3 text-destructive">
