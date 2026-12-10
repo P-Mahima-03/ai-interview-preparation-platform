@@ -18,6 +18,7 @@ import {
 import { sampleQuestions } from "@/lib/interview-sampling";
 import { generateFeedback, type MockFeedback } from "@/lib/interview-feedback";
 import { csvCell } from "@/lib/interview-csv";
+import { formatInterviewTime } from "@/lib/mock-interview-utils";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
@@ -1471,7 +1472,7 @@ function ActiveView({
           </div>
           <div className="flex items-center gap-2 rounded-xl border border-border bg-secondary/60 px-4 py-2.5 font-mono text-sm font-bold">
             <Timer className="size-4 text-primary" />
-            {formatTime(remaining)}
+            {formatInterviewTime(remaining)}
           </div>
         </div>
       </div>
@@ -1823,12 +1824,4 @@ function FeedbackList({
       </ul>
     </div>
   );
-}
-
-function formatTime(sec: number) {
-  const m = Math.floor(sec / 60)
-    .toString()
-    .padStart(2, "0");
-  const s = (sec % 60).toString().padStart(2, "0");
-  return `${m}:${s}`;
 }
