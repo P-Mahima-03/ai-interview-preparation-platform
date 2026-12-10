@@ -14,6 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { StatCard } from "@/components/dashboard/StatCard";
+import { ActivityInsights } from "@/components/dashboard/ActivityInsights";
 import { ActivityGoals } from "@/components/dashboard/ActivityGoals";
 import { PracticePlanner } from "@/components/dashboard/PracticePlanner";
 import { weeklyActivity } from "@/lib/weekly-activity";
@@ -64,11 +65,12 @@ function DashboardHome() {
     queryKey: ["daily-challenge"],
     queryFn: async () => {
       // Deterministic "of the day" pick — same question for all users today.
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("questions")
         .select("id, title, question, difficulty, category_id, interview_categories(name, slug)")
         .order("id")
         .limit(50);
+      if (error) throw error;
       if (!data || data.length === 0) return null;
       const seed = new Date().toISOString().slice(0, 10);
       const idx = Array.from(seed).reduce((a, c) => a + c.charCodeAt(0), 0) % data.length;
@@ -161,6 +163,7 @@ function DashboardHome() {
           weeklyCompleted={activity ? activity.reduce((sum, day) => sum + day.questions, 0) : null}
         />
       )}
+      {activity && <ActivityInsights days={activity} />}
       {user && activity && (
         <ActivityGoals
           key={user.id}
