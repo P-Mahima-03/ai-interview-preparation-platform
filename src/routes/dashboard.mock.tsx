@@ -1,3 +1,4 @@
+import { SelfAssessment } from "@/components/dashboard/SelfAssessment";
 import { ReadinessChecklist } from "@/components/dashboard/ReadinessChecklist";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -476,6 +477,7 @@ function MockInterviewPage() {
       />
 
       {stage === "setup" && user && <ReadinessChecklist key={user.id} userId={user.id} />}
+      {stage === "setup" && <SelfAssessment />}
       {stage === "setup" && <RehearsalPanel />}
       {stage === "setup" && <AnswerWorkshop />}
       {historyError && (
