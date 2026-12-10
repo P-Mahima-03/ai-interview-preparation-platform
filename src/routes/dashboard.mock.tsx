@@ -1,3 +1,4 @@
+import { ReadinessChecklist } from "@/components/dashboard/ReadinessChecklist";
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -474,6 +475,7 @@ function MockInterviewPage() {
         crumbs={[{ label: "Mock Interview" }]}
       />
 
+      {stage === "setup" && user && <ReadinessChecklist key={user.id} userId={user.id} />}
       {stage === "setup" && <RehearsalPanel />}
       {stage === "setup" && <AnswerWorkshop />}
       {historyError && (
