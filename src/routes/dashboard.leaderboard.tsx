@@ -1,3 +1,4 @@
+import { LearnerComparison } from "@/components/dashboard/LearnerComparison";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { Trophy, Crown, Medal } from "lucide-react";
@@ -47,6 +48,7 @@ function LeaderboardPage() {
       />
 
       {isError && <p role="alert">Could not load rankings.</p>}
+      {!isLoading && !isError && <LearnerComparison rows={merged} />}
       {!isLoading && !isError && <RankingInsights rows={merged} />}
       {!isLoading && !isError && <RankingExplorer rows={merged} />}
       <Tabs defaultValue="global">
