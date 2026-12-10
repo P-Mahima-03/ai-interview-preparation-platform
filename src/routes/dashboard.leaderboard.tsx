@@ -1,3 +1,4 @@
+import { StreakExplorer } from "@/components/dashboard/StreakExplorer";
 import { LearnerComparison } from "@/components/dashboard/LearnerComparison";
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
@@ -48,6 +49,7 @@ function LeaderboardPage() {
       />
 
       {isError && <p role="alert">Could not load rankings.</p>}
+      {!isLoading && !isError && <StreakExplorer rows={merged} />}
       {!isLoading && !isError && <LearnerComparison rows={merged} />}
       {!isLoading && !isError && <RankingInsights rows={merged} />}
       {!isLoading && !isError && <RankingExplorer rows={merged} />}
