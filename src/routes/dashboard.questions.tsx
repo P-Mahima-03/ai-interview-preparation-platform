@@ -1,3 +1,4 @@
+import { RecallPractice } from "@/components/dashboard/RecallPractice";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -101,10 +102,11 @@ function QuestionsPage() {
   const { data: categories } = useQuery({
     queryKey: ["categories"],
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("interview_categories")
         .select("id, name, slug")
         .order("name");
+      if (error) throw error;
       return data ?? [];
     },
   });
@@ -335,6 +337,7 @@ function QuestionsPage() {
           }}
         />
       )}
+      {questions && <RecallPractice cards={questions} />}
       {user && questions && <ReviewQueue key={user.id} userId={user.id} questions={questions} />}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <StatCard
