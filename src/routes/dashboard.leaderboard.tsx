@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Trophy, Crown, Medal } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { RankingInsights } from "@/components/dashboard/RankingInsights";
 import { RankingExplorer } from "@/components/dashboard/RankingExplorer";
 import { rankLearners } from "@/lib/leaderboard-rank";
 import { PageHeader } from "@/components/dashboard/PageHeader";
@@ -46,6 +47,7 @@ function LeaderboardPage() {
       />
 
       {isError && <p role="alert">Could not load rankings.</p>}
+      {!isLoading && !isError && <RankingInsights rows={merged} />}
       {!isLoading && !isError && <RankingExplorer rows={merged} />}
       <Tabs defaultValue="global">
         <TabsList>
