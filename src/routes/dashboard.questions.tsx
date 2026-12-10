@@ -14,6 +14,7 @@ import {
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
+import { MasteryPanel } from "@/components/dashboard/MasteryPanel";
 import { ReviewQueue } from "@/components/dashboard/ReviewQueue";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { EmptyState } from "@/components/dashboard/EmptyState";
@@ -131,10 +132,11 @@ function QuestionsPage() {
     queryKey: ["bookmarks", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("bookmarks")
         .select("question_id")
         .eq("user_id", user!.id);
+      if (error) throw error;
       return new Set((data ?? []).map((b) => b.question_id));
     },
   });
@@ -143,10 +145,11 @@ function QuestionsPage() {
     queryKey: ["progress", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("progress")
         .select("question_id, completed, notes")
         .eq("user_id", user!.id);
+      if (error) throw error;
       const map = new Map<string, { completed: boolean; notes: string | null }>();
       (data ?? []).forEach((p) =>
         map.set(p.question_id, { completed: p.completed, notes: p.notes }),
@@ -317,6 +320,20 @@ function QuestionsPage() {
             Retry
           </Button>
         </div>
+      )}
+      {questions && categories && progress && (
+        <MasteryPanel
+          questions={questions}
+          categories={categories}
+          completed={new Set([...progress].filter(([, v]) => v.completed).map(([id]) => id))}
+          onSelect={(id) => {
+            setCategory(id);
+            setDifficulty("all");
+            setSearch("");
+            setShowBookmarkedOnly(false);
+            setPage(1);
+          }}
+        />
       )}
       {user && questions && <ReviewQueue key={user.id} userId={user.id} questions={questions} />}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
