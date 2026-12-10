@@ -6,6 +6,7 @@ import { Loader2, Moon, Sun, Save, Lock, Bell } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { useTheme } from "@/hooks/use-theme";
+import { BackupPreview } from "@/components/dashboard/BackupPreview";
 import { LocalDataPanel } from "@/components/dashboard/LocalDataPanel";
 import { PageHeader } from "@/components/dashboard/PageHeader";
 import { Button } from "@/components/ui/button";
@@ -113,6 +114,7 @@ function SettingsPage() {
         crumbs={[{ label: "Settings" }]}
       />
 
+      {user && <BackupPreview key={`backup-${user.id}`} />}
       {user && <LocalDataPanel key={user.id} userId={user.id} />}
       <div className="grid gap-6 lg:grid-cols-3">
         <form
