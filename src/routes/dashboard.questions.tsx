@@ -95,7 +95,6 @@ function QuestionsPage() {
     } catch (error) {
       console.warn("Unable to load recently viewed question history.", error);
     }
-
   }, [historyKey]);
 
   const { data: categories } = useQuery({
@@ -109,7 +108,12 @@ function QuestionsPage() {
     },
   });
 
-  const { data: questions, isLoading: questionsLoading, isError: questionsError, refetch: retryQuestions } = useQuery({
+  const {
+    data: questions,
+    isLoading: questionsLoading,
+    isError: questionsError,
+    refetch: retryQuestions,
+  } = useQuery({
     queryKey: ["questions"],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -203,7 +207,9 @@ function QuestionsPage() {
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
-  useEffect(() => { if (page !== currentPage) setPage(currentPage); }, [page, currentPage]);
+  useEffect(() => {
+    if (page !== currentPage) setPage(currentPage);
+  }, [page, currentPage]);
   const pageItems = sortedQuestions.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
   const difficultyFilters = [
     { value: "all", label: "All", count: totalQuestions },
@@ -227,8 +233,16 @@ function QuestionsPage() {
     const isBookmarked = bookmarks?.has(q.id);
     const { error } = isBookmarked
       ? await supabase.from("bookmarks").delete().eq("user_id", user.id).eq("question_id", q.id)
-      : await supabase.from("bookmarks").upsert({ user_id: user.id, question_id: q.id }, { onConflict: "user_id,question_id", ignoreDuplicates: true });
-    if (error) { toast.error(error.message); return; }
+      : await supabase
+          .from("bookmarks")
+          .upsert(
+            { user_id: user.id, question_id: q.id },
+            { onConflict: "user_id,question_id", ignoreDuplicates: true },
+          );
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     qc.invalidateQueries({ queryKey: ["bookmarks", user.id] });
   }
 
@@ -246,7 +260,10 @@ function QuestionsPage() {
       },
       { onConflict: "user_id,question_id" },
     );
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     qc.invalidateQueries({ queryKey: ["weekly-activity", user.id] });
     qc.invalidateQueries({ queryKey: ["progress", user.id] });
     qc.invalidateQueries({ queryKey: ["progress-count", user.id] });
@@ -266,7 +283,10 @@ function QuestionsPage() {
       { onConflict: "user_id,question_id" },
     );
     qc.invalidateQueries({ queryKey: ["progress", user.id] });
-    if (error) { toast.error(error.message); return; }
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success("Notes saved");
   }
 
@@ -275,7 +295,11 @@ function QuestionsPage() {
     setNote(progress?.get(q.id)?.notes ?? "");
     const next = [q.id, ...recentlyViewedIds.filter((id) => id !== q.id)].slice(0, 5);
     setRecentlyViewedIds(next);
-    try { if (historyKey) localStorage.setItem(historyKey, JSON.stringify(next)); } catch { /* storage unavailable */ }
+    try {
+      if (historyKey) localStorage.setItem(historyKey, JSON.stringify(next));
+    } catch {
+      /* storage unavailable */
+    }
   }
 
   return (
@@ -286,7 +310,14 @@ function QuestionsPage() {
         crumbs={[{ label: "Questions" }]}
       />
 
-      {questionsError && <div role="alert" className="mb-4 text-destructive">Unable to load questions. <Button variant="outline" onClick={() => void retryQuestions()}>Retry</Button></div>}
+      {questionsError && (
+        <div role="alert" className="mb-4 text-destructive">
+          Unable to load questions.{" "}
+          <Button variant="outline" onClick={() => void retryQuestions()}>
+            Retry
+          </Button>
+        </div>
+      )}
       {user && questions && <ReviewQueue key={user.id} userId={user.id} questions={questions} />}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <StatCard

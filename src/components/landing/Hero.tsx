@@ -17,7 +17,7 @@ export function Hero() {
             </h1>
             <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">
               Practice technical questions, improve your communication, and experience realistic
-mock interviews with AI-powered feedback to build your interview confidence.
+              mock interviews with AI-powered feedback to build your interview confidence.
             </p>
             <div className="mt-10 flex flex-wrap items-center gap-4">
               <Link to="/auth" search={{ mode: "signup" }}>

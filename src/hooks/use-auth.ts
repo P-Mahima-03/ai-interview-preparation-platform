@@ -21,13 +21,16 @@ export function useAuth() {
       setLoading(false);
     });
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active || eventReceived) return;
-      setUser(data.session?.user ?? null);
-      setLoading(false);
-    }).catch(() => {
-      if (active && !eventReceived) setLoading(false);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        if (!active || eventReceived) return;
+        setUser(data.session?.user ?? null);
+        setLoading(false);
+      })
+      .catch(() => {
+        if (active && !eventReceived) setLoading(false);
+      });
 
     return () => {
       active = false;

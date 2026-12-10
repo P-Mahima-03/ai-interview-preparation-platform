@@ -22,8 +22,8 @@ export function AIFeedback() {
             </h2>
             <p className="mt-5 text-lg leading-relaxed text-muted-foreground">
               After every mock interview, our AI generates a detailed evaluation of your performance
-              — highlighting strengths, weaknesses, and practical suggestions tailored
-              for engineering interviews.
+              — highlighting strengths, weaknesses, and practical suggestions tailored for
+              engineering interviews.
             </p>
             <ul className="mt-8 space-y-4">
               {[

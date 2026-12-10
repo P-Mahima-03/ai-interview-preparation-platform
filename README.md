@@ -17,29 +17,34 @@ The app is designed to look and feel like a real, shipped SaaS product — suita
 ## 🚀 Features
 
 ### Landing
+
 - Hero, Features, Categories, AI Feedback, Testimonials, FAQ, Contact and Footer
 - Light / dark theme with no flash of unstyled content
 - Smooth animations and glassmorphism
 
 ### Authentication
+
 - Sign in / Sign up with email + password (with show/hide and validation)
 - Google OAuth via Lovable Cloud Auth
 - Forgot password & reset password flows
 - Protected dashboard routes
 
 ### Dashboard
+
 - Welcome dashboard with personalized greeting, streak, XP and study time
 - Weekly activity chart (Recharts)
 - Daily challenge card (deterministic per day)
 - Continue learning / recent activity panels
 
 ### Question Module
+
 - Search, category filter, difficulty filter
 - Bookmark questions and mark as completed
 - Per-question notes
 - Pagination, skeleton loaders, empty states
 
 ### Mock Interview
+
 - Configurable category + difficulty
 - Random questions, live timer, previous / next navigation
 - End early or finish to receive AI feedback
@@ -47,17 +52,20 @@ The app is designed to look and feel like a real, shipped SaaS product — suita
 - Results persisted to `mock_interviews` + `feedback` tables
 
 ### Leaderboard
+
 - Global / weekly / top learners tabs
 - Podium for top 3 and full ranking table
 - Your row is highlighted
 
 ### Settings
+
 - Edit profile (name, bio)
 - Change password
 - Theme toggle
 - Notification preferences (daily, tips, achievements)
 
 ### Quality of life
+
 - Toast notifications (Sonner)
 - Loading skeletons, empty states, error and 404 pages
 - Responsive sidebar with mobile drawer
@@ -68,6 +76,7 @@ The app is designed to look and feel like a real, shipped SaaS product — suita
 ## 🛠 Tech Stack
 
 **Frontend**
+
 - React + TypeScript
 - TanStack Router (file-based routing) & TanStack Query
 - Tailwind CSS v4 with custom oklch design tokens
@@ -76,6 +85,7 @@ The app is designed to look and feel like a real, shipped SaaS product — suita
 - shadcn/ui components
 
 **Backend (Lovable Cloud + Supabase)**
+
 - Supabase Auth (email + Google OAuth)
 - Supabase Postgres database with RLS-friendly tables
 - Tables: `profiles`, `interview_categories`, `questions`, `bookmarks`, `progress`, `mock_interviews`, `feedback`, `achievements`
@@ -152,8 +162,8 @@ src/
 
 > Add real screenshots once deployed.
 
-| Landing | Dashboard | Mock Interview |
-| --- | --- | --- |
+| Landing                                | Dashboard                                | Mock Interview                      |
+| -------------------------------------- | ---------------------------------------- | ----------------------------------- |
 | ![](./.github/screenshots/landing.png) | ![](./.github/screenshots/dashboard.png) | ![](./.github/screenshots/mock.png) |
 
 ---

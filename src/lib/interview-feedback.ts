@@ -38,13 +38,16 @@ export function generateFeedback(answers: string[]): MockFeedback {
     problemSolving,
     overall,
     summary,
-    strengths: totalChars === 0 ? [] : [
-      avgLen > 200 ? "Detailed responses" : "Response text provided",
-      filledRatio > 0.7
-        ? "Strong engagement across every question"
-        : "Some questions received a substantial response",
-      "Review technical accuracy against reference answers.",
-    ],
+    strengths:
+      totalChars === 0
+        ? []
+        : [
+            avgLen > 200 ? "Detailed responses" : "Response text provided",
+            filledRatio > 0.7
+              ? "Strong engagement across every question"
+              : "Some questions received a substantial response",
+            "Review technical accuracy against reference answers.",
+          ],
     weaknesses: [
       avgLen < 120
         ? "Answers could include more depth and tradeoffs"

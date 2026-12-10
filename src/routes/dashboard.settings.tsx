@@ -27,7 +27,11 @@ function SettingsPage() {
     queryKey: ["profile", user?.id],
     enabled: !!user,
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select("*").eq("id", user!.id).maybeSingle();
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", user!.id)
+        .maybeSingle();
       if (error) throw error;
       return data;
     },
@@ -43,10 +47,13 @@ function SettingsPage() {
     const defaults = { daily: true, tips: true, achievements: true };
     try {
       const saved = notifKey && JSON.parse(localStorage.getItem(notifKey) ?? "null");
-      if (saved) for (const key of Object.keys(defaults) as (keyof typeof defaults)[]) {
-        if (typeof saved[key] === "boolean") defaults[key] = saved[key];
-      }
-    } catch { /* storage unavailable */ }
+      if (saved)
+        for (const key of Object.keys(defaults) as (keyof typeof defaults)[]) {
+          if (typeof saved[key] === "boolean") defaults[key] = saved[key];
+        }
+    } catch {
+      /* storage unavailable */
+    }
     setNotif(defaults);
   }, [notifKey]);
 
@@ -220,7 +227,11 @@ function SettingsPage() {
                   onCheckedChange={(v) => {
                     const next = { ...notif, [k]: v };
                     setNotif(next);
-                    try { if (notifKey) localStorage.setItem(notifKey, JSON.stringify(next)); } catch { toast.error("Could not save preferences"); }
+                    try {
+                      if (notifKey) localStorage.setItem(notifKey, JSON.stringify(next));
+                    } catch {
+                      toast.error("Could not save preferences");
+                    }
                   }}
                 />
               </div>

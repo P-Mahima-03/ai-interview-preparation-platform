@@ -16,10 +16,19 @@ export const Route = createFileRoute("/dashboard/leaderboard")({
 function LeaderboardPage() {
   const { user } = useAuth();
 
-  const { data: profiles = [], isLoading, isError } = useQuery({
+  const {
+    data: profiles = [],
+    isLoading,
+    isError,
+  } = useQuery({
     queryKey: ["leaderboard"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("profiles").select("id, full_name, xp, daily_streak").order("xp", { ascending: false }).order("id").limit(100);
+      const { data, error } = await supabase
+        .from("profiles")
+        .select("id, full_name, xp, daily_streak")
+        .order("xp", { ascending: false })
+        .order("id")
+        .limit(100);
       if (error) throw error;
       return data ?? [];
     },
@@ -105,7 +114,11 @@ function LeaderboardPage() {
   );
 }
 
-function PodiumRow({ top }: { top: { id: string; name: string; xp: number; rank: number; isMe?: boolean }[] }) {
+function PodiumRow({
+  top,
+}: {
+  top: { id: string; name: string; xp: number; rank: number; isMe?: boolean }[];
+}) {
   const icons = [Crown, Medal, Trophy];
   return (
     <div className="grid gap-4 sm:grid-cols-3">
