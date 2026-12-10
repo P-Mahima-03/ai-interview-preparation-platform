@@ -1,3 +1,4 @@
+import { StorageIntegrityPanel } from "@/components/dashboard/StorageIntegrityPanel";
 import { StorageHealthPanel } from "@/components/dashboard/StorageHealthPanel";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState, type FormEvent } from "react";
@@ -115,6 +116,7 @@ function SettingsPage() {
         crumbs={[{ label: "Settings" }]}
       />
 
+      {user && <StorageIntegrityPanel key={user.id} userId={user.id} />}
       {user && <StorageHealthPanel key={`storage-${user.id}`} userId={user.id} />}
       {user && <BackupPreview key={`backup-${user.id}`} />}
       {user && <LocalDataPanel key={user.id} userId={user.id} />}
