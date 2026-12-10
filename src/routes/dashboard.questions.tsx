@@ -1,3 +1,4 @@
+import { QuestionSetBuilder } from "@/components/dashboard/QuestionSetBuilder";
 import { RecallPractice } from "@/components/dashboard/RecallPractice";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
@@ -337,6 +338,7 @@ function QuestionsPage() {
           }}
         />
       )}
+      {questions && <QuestionSetBuilder questions={questions} />}
       {questions && <RecallPractice cards={questions} />}
       {user && questions && <ReviewQueue key={user.id} userId={user.id} questions={questions} />}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
